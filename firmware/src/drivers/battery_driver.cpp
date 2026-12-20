@@ -5,6 +5,12 @@
 #include "../core/telemetry.h"
 #include "../core/demo_simulator.h"
 
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+    #define XPOWERS_CHIP_SY6970
+    #include <XPowersLib.h>
+    static XPowersPPM s_sy6970;
+#endif
+
 namespace esperdu {
 
 BatteryDriver g_battery;
@@ -58,9 +64,52 @@ bool BatteryDriver::readAxp2101(uint16_t& mv, uint8_t& pct, bool& charging) {
 #endif
 }
 
+bool BatteryDriver::probeSy6970() {
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+    if (!s_sy6970.init(Wire, PIN_I2C_SDA, PIN_I2C_SCL, SY6970_SLAVE_ADDRESS)) {
+        Serial.println("[BAT] SY6970 PMIC not detected (0x6A)");
+        return false;
+    }
+    // CRITICAL: Disable SY6970 internal watchdog to prevent unexpected reset/cutoff
+    s_sy6970.disableWatchdog();
+    s_sy6970.disableOTG();
+    s_sy6970.enableMeasure();
+    Serial.println("[BAT] SY6970 PMIC detected (0x6A, watchdog disabled)");
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool BatteryDriver::readSy6970(uint16_t& mv, uint8_t& pct, bool& charging) {
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+    const uint16_t raw_mv = s_sy6970.getBattVoltage();
+    if (raw_mv < 2500 || raw_mv > 4500) {
+        return false;
+    }
+    mv = raw_mv;
+    pct = lipoVoltageToPercent(mv);
+    charging = s_sy6970.isCharging() || s_sy6970.isVbusIn();
+    return true;
+#else
+    (void)mv; (void)pct; (void)charging;
+    return false;
+#endif
+}
+
+void BatteryDriver::enterShippingMode() {
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+    if (!sy6970_ok_) return;
+    Serial.println("[BAT] Entering SY6970 Shipping Mode (BATFET OFF, <5 uA — USB-C required to wake)");
+    delay(50);
+    s_sy6970.shutdown();
+#endif
+}
+
 void BatteryDriver::init() {
     axp_ok_ = probeAxp2101();
-    if (!axp_ok_ && PIN_BAT_ADC >= 0) {
+    sy6970_ok_ = probeSy6970();
+    if (!axp_ok_ && !sy6970_ok_ && PIN_BAT_ADC >= 0) {
         analogReadResolution(12);
         analogSetPinAttenuation(PIN_BAT_ADC, ADC_11db);
     }
@@ -79,6 +128,8 @@ void BatteryDriver::update() {
 
     if (axp_ok_) {
         if (!readAxp2101(mv, pct, charging)) return;
+    } else if (sy6970_ok_) {
+        if (!readSy6970(mv, pct, charging)) return;
     } else if (PIN_BAT_ADC >= 0) {
         uint32_t sum_mv = 0;
         for (int i = 0; i < 8; ++i) {

@@ -1,0 +1,10 @@
+Comment,Designator,Footprint,LCSC Part #,Part Type,Stock Status (2026-12-20),Qty,DNP,Notes
+QMI8658C (IMU 6-axis 0x6B),U1,LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,C2842151,Extended,Fluctuating / check live LCSC,1,No,Spec listed C2982848; commonly stocked code is C2842151
+BMP280 (Barometer 0x76),U2,Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering,C83291,Extended,Out of Stock (0),1,No,Check restock or consider BME280 alt
+100R 1% 0603 (0603WAF1000T5E),R1,R_0603_1608Metric,C22775,Basic,In Stock (High),1,No,Piezo current limit
+100nF 50V X7R 0603 (CC0603KRX7R9BB104),"C1,C2,C3,C4",C_0603_1608Metric,C14663,Basic,In Stock (Basic Part),4,No,U1: C1(VDD) C2(VDDIO); U2: C3(VDD) C4(VDDIO)
+I2C Pull-up 0603 DNP,"R2,R3",R_0603_1608Metric,,DNP,N/A (DNP),2,Yes,Unpopulated by default (pull-ups on T4-S3)
+SolderJumper-3 (default 1-2 GND),"SJ_SA0,SJ_SDO",SolderJumper-3_P1.3mm_Bridged12_Pad1.0x1.5mm,,PCB,N/A (Copper),2,No,"SJ_SA0=0x6B, SJ_SDO=0x76"
+4x Solder Pads 2.54mm GNSS M10,J1,PinHeader_1x04_P2.54mm_Vertical,,PCB/Hand,N/A (Pads),1,No,TX/RX crossover to confirm on M10 datasheet
+5x Solder Pads 2.54mm BTN/PIEZO,J2,PinHeader_1x05_P2.54mm_Vertical,,PCB/Hand,N/A (Pads),1,No,BTN1(IO21) BTN2(IO47) PIEZO(IO38) BTN3(IO39)
+Header 2x15 P1.27mm PTH low-profile,H1,PinHeader_2x15_P1.27mm_Vertical,,Hand/THT,Standard 1.27mm,1,No,P5 pin numbering PARAMETERIZED pending physical check

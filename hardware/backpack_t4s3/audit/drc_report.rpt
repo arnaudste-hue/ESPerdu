@@ -1,0 +1,282 @@
+** Drc report for backpack_t4s3.kicad_pcb **
+** Created on 2026-12-20T17:29:48 **
+** Report includes: Errors, Warnings **
+
+** Found 62 DRC violations **
+[track_dangling]: Track has unconnected end
+    Local override; error
+    @(102.6000 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 2.3000 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(118.0000 mm, 112.8750 mm): Track [GND] on F.Cu, length 0.8750 mm
+    @(113.8250 mm, 113.0000 mm): Track [PIEZO_OUT] on F.Cu, length 5.5950 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(107.0800 mm, 113.8000 mm): Track [GNSS_TX_TO_M10_RX] on B.Cu, length 2.0000 mm
+    @(105.6500 mm, 114.6000 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 3.9700 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,1000 mm)
+    Local override; error
+    @(106.5000 mm, 110.6500 mm): Via [GND] on F.Cu - B.Cu
+    @(106.0000 mm, 109.7125 mm): Track [VCC_3V3] on F.Cu, length 1.6125 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,0400 mm)
+    Local override; error
+    @(107.3500 mm, 110.6500 mm): Via [GND] on F.Cu - B.Cu
+    @(106.9200 mm, 103.0000 mm): Track [BTN_1_WAKE] on B.Cu, length 10.5000 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,0300 mm)
+    Local override; error
+    @(106.5000 mm, 110.6500 mm): Via [GND] on F.Cu - B.Cu
+    @(106.9200 mm, 103.0000 mm): Track [BTN_1_WAKE] on B.Cu, length 10.5000 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,0812 mm)
+    Local override; error
+    @(109.0500 mm, 100.9500 mm): Via [BTN_3_OPT] on F.Cu - B.Cu
+    @(109.4600 mm, 101.7300 mm): PTH pad 12 [<no net>] of H1
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(108.1900 mm, 103.0000 mm): Track [PIEZO_PWM] on B.Cu, length 9.2000 mm
+    @(104.3800 mm, 106.3000 mm): Track [I2C_SCL] on B.Cu, length 14.0950 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,1000 mm)
+    Local override; error
+    @(107.0000 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 3.8875 mm
+    @(106.5000 mm, 106.3000 mm): Via [I2C_SCL] on F.Cu - B.Cu
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(107.5500 mm, 100.9500 mm): Track [BTN_2_ACTION] on B.Cu, length 11.9500 mm
+    @(104.3800 mm, 106.3000 mm): Track [I2C_SCL] on B.Cu, length 14.0950 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,0812 mm)
+    Local override; error
+    @(109.0500 mm, 100.9500 mm): Via [BTN_3_OPT] on F.Cu - B.Cu
+    @(109.4600 mm, 101.7300 mm): PTH pad 12 [<no net>] of H1
+[shorting_items]: Eléments court-circuitant deux nets (nets PIEZO_OUT et  GND)
+    Local override; error
+    @(113.8250 mm, 113.0000 mm): Track [PIEZO_OUT] on F.Cu, length 5.5950 mm
+    @(118.0000 mm, 112.8750 mm): Pad 2 [GND] of C4 on F.Cu
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(105.6500 mm, 104.5000 mm): Track [GNSS_TX_TO_M10_RX] on B.Cu, length 0.6000 mm
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,1200 mm)
+    Local override; error
+    @(106.9200 mm, 113.5000 mm): Track [BTN_1_WAKE] on B.Cu, length 7.4200 mm
+    @(105.0500 mm, 113.8000 mm): Track [GNSS_TX_TO_M10_RX] on B.Cu, length 2.0300 mm
+[shorting_items]: Eléments court-circuitant deux nets (nets GNSS_TX_TO_M10_RX et  GNSS_RX_FROM_M10_TX)
+    Local override; error
+    @(105.6500 mm, 103.0000 mm): PTH pad 5 [GNSS_TX_TO_M10_RX] of H1
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(109.0500 mm, 100.9500 mm): Track [BTN_3_OPT] on B.Cu, length 10.5500 mm
+    @(104.3800 mm, 106.3000 mm): Track [I2C_SCL] on B.Cu, length 14.0950 mm
+[shorting_items]: Eléments court-circuitant deux nets (nets GNSS_TX_TO_M10_RX et  GND)
+    Local override; error
+    @(105.0500 mm, 113.8000 mm): Track [GNSS_TX_TO_M10_RX] on B.Cu, length 2.0300 mm
+    @(106.0000 mm, 113.7500 mm): Via [GND] on F.Cu - B.Cu
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(104.3800 mm, 101.7300 mm): Track [I2C_SCL] on F.Cu, length 4.5700 mm
+    @(104.3800 mm, 103.0000 mm): Track [I2C_SDA] on F.Cu, length 2.2000 mm
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,0300 mm)
+    Local override; error
+    @(106.9200 mm, 103.0000 mm): Track [BTN_1_WAKE] on B.Cu, length 10.5000 mm
+    @(106.5000 mm, 106.3000 mm): Via [I2C_SCL] on F.Cu - B.Cu
+[clearance]: Violation d'isolation ( isolation 0,1500 mm; réel 0,1100 mm)
+    Local override; error
+    @(106.5000 mm, 106.3000 mm): Via [I2C_SCL] on F.Cu - B.Cu
+    @(106.0000 mm, 105.2000 mm): Track [I2C_SDA] on F.Cu, length 2.6875 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(105.0500 mm, 104.5000 mm): Track [GNSS_TX_TO_M10_RX] on B.Cu, length 9.3000 mm
+    @(104.3800 mm, 105.2000 mm): Track [I2C_SDA] on B.Cu, length 13.4450 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(104.3800 mm, 105.2000 mm): Track [I2C_SDA] on B.Cu, length 13.4450 mm
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+[shorting_items]: Eléments court-circuitant deux nets (nets I2C_SDA et  VCC_3V3)
+    Local override; error
+    @(104.3800 mm, 105.2000 mm): Via [I2C_SDA] on F.Cu - B.Cu
+    @(104.5500 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 4.5500 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(104.5500 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 4.5500 mm
+    @(105.3375 mm, 108.0500 mm): Track [U1_SA0] on F.Cu, length 1.5375 mm
+[shorting_items]: Eléments court-circuitant deux nets (nets I2C_SDA et  GNSS_RX_FROM_M10_TX)
+    Local override; error
+    @(106.0000 mm, 105.2000 mm): Via [I2C_SDA] on F.Cu - B.Cu
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+[tracks_crossing]: Tracks crossing
+    Local override; error
+    @(103.1100 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 18.2900 mm
+    @(104.3800 mm, 103.0000 mm): Track [I2C_SDA] on F.Cu, length 2.2000 mm
+[shorting_items]: Eléments court-circuitant deux nets (nets GND et  GNSS_RX_FROM_M10_TX)
+    Local override; error
+    @(106.0000 mm, 113.7500 mm): Via [GND] on F.Cu - B.Cu
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+[hole_clearance]: Violation d'isolation des trous (configuration des contraintes des trous isolation 0,2500 mm; réel 0,1398 mm)
+    Rule: configuration des contraintes des trous; error
+    @(106.0000 mm, 111.3250 mm): Pad 1 [VCC_3V3] of C2 on F.Cu
+    @(106.5000 mm, 110.6500 mm): Via [GND] on F.Cu - B.Cu
+[hole_clearance]: Violation d'isolation des trous (configuration des contraintes des trous isolation 0,2500 mm; réel 0,2312 mm)
+    Rule: configuration des contraintes des trous; error
+    @(109.4600 mm, 101.7300 mm): PTH pad 12 [<no net>] of H1
+    @(109.0500 mm, 100.9500 mm): Via [BTN_3_OPT] on F.Cu - B.Cu
+[hole_clearance]: Violation d'isolation des trous (configuration des contraintes des trous isolation 0,2500 mm; réel 0,2312 mm)
+    Rule: configuration des contraintes des trous; error
+    @(109.4600 mm, 101.7300 mm): PTH pad 12 [<no net>] of H1
+    @(109.0500 mm, 100.9500 mm): Via [BTN_3_OPT] on F.Cu - B.Cu
+[courtyards_overlap]: Courtyards overlap
+    Rule: configuration des contraintes des zones d'occupation; error
+    @(106.5000 mm, 108.8000 mm): Footprint U1
+    @(109.6000 mm, 109.5500 mm): Footprint C1
+[courtyards_overlap]: Courtyards overlap
+    Rule: configuration des contraintes des zones d'occupation; error
+    @(103.1100 mm, 103.0000 mm): Footprint H1
+    @(112.1000 mm, 105.2000 mm): Footprint R2
+[courtyards_overlap]: Courtyards overlap
+    Rule: configuration des contraintes des zones d'occupation; error
+    @(111.8000 mm, 115.8000 mm): Footprint J2
+    @(102.0000 mm, 115.8000 mm): Footprint J1
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(109.6200 mm, 115.8000 mm): PTH pad 4 [GNSS_RX_FROM_M10_TX] of J1
+    @(111.8000 mm, 115.8000 mm): Footprint J2
+[pth_inside_courtyard]: PTH inside courtyard
+    Local override; error
+    @(111.8000 mm, 115.8000 mm): PTH pad 1 [GND] of J2
+    @(102.0000 mm, 115.8000 mm): Footprint J1
+[starved_thermal]: Connexion de frein thermique à la zone incomplète (couche B.Cu ; 1 rayons connectés à des ilots isolés)
+    Local override; error
+    @(100.4000 mm, 100.4000 mm): Zone [GND] on B.Cu, priority 0
+    @(111.8000 mm, 115.8000 mm): PTH pad 1 [GND] of J2
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessus relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(106.5000 mm, 110.6500 mm): Via [GND] on F.Cu - B.Cu
+    @(106.0000 mm, 111.3250 mm): Pad 1 [VCC_3V3] of C2 on F.Cu
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessous relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(107.5500 mm, 100.9500 mm): Track [BTN_2_ACTION] on B.Cu, length 11.9500 mm
+    @(106.9200 mm, 103.0000 mm): PTH pad 7 [BTN_1_WAKE] of H1
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessus relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(104.3800 mm, 101.7300 mm): Track [I2C_SCL] on F.Cu, length 4.5700 mm
+    @(104.3800 mm, 103.0000 mm): PTH pad 3 [I2C_SDA] of H1
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessous relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(109.0500 mm, 100.9500 mm): Track [BTN_3_OPT] on B.Cu, length 10.5500 mm
+    @(109.4600 mm, 103.0000 mm): PTH pad 11 [<no net>] of H1
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessous relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(109.0500 mm, 100.9500 mm): Track [BTN_3_OPT] on B.Cu, length 10.5500 mm
+    @(109.4600 mm, 101.7300 mm): PTH pad 12 [<no net>] of H1
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessus relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(113.8250 mm, 113.0000 mm): Track [PIEZO_OUT] on F.Cu, length 5.5950 mm
+    @(118.0000 mm, 112.8750 mm): Pad 2 [GND] of C4 on F.Cu
+[solder_mask_bridge]: L’ouverture du masque de soudure de dessous relie des éléments de différents nets
+    Rule: configuration largeur min masque de soudure; error
+    @(105.6500 mm, 101.7300 mm): Track [GNSS_RX_FROM_M10_TX] on B.Cu, length 12.8700 mm
+    @(105.6500 mm, 103.0000 mm): PTH pad 5 [GNSS_TX_TO_M10_RX] of H1
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(100.0000 mm, 117.2000 mm): Segment on Edge.Cuts
+    @(112.0000 mm, 110.0000 mm): PCB text 'ESPerdu Pro Backpack 24x18mm | P5 PARAM | Vent(9.0,28.7)' on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(100.0000 mm, 117.2000 mm): Segment on Edge.Cuts
+    @(99.6200 mm, 115.8000 mm): Reference field of J1
+[text_height]: Hauteur de texte hors de plage (configuration des contraintes du PCB hauteur de texte sur sérigraphie hauteur min 0,8000 mm; réel 0,7500 mm)
+    Rule: configuration des contraintes du PCB hauteur de texte sur sérigraphie; warning
+    @(112.0000 mm, 110.0000 mm): PCB text 'ESPerdu Pro Backpack 24x18mm | P5 PARAM | Vent(9.0,28.7)' on B.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(112.0000 mm, 113.8000 mm): PCB text 'T4-S3 BACKPACK v1.0 | P5 PARAM' on F.Silkscreen
+    @(112.7627 mm, 113.5225 mm): Segment of R1 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(112.0000 mm, 113.8000 mm): PCB text 'T4-S3 BACKPACK v1.0 | P5 PARAM' on F.Silkscreen
+    @(113.0700 mm, 114.4200 mm): Segment of J2 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(103.2700 mm, 117.1800 mm): Segment of J1 on F.Silkscreen
+    @(110.4200 mm, 117.1800 mm): Segment of J2 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(111.8000 mm, 117.1800 mm): Segment of J2 on F.Silkscreen
+    @(103.2700 mm, 117.1800 mm): Segment of J1 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(111.8000 mm, 117.1800 mm): Segment of J2 on F.Silkscreen
+    @(111.0000 mm, 117.1800 mm): Segment of J1 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(112.1000 mm, 105.7700 mm): Reference field of R3
+    @(111.8627 mm, 105.7225 mm): Segment of R2 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: configuration des contraintes de la sérigraphie; warning
+    @(103.9200 mm, 104.1800 mm): Segment of H1 on F.Silkscreen
+    @(112.1000 mm, 103.7700 mm): Reference field of R2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(112.0000 mm, 113.8000 mm): PCB text 'T4-S3 BACKPACK v1.0 | P5 PARAM' on F.Silkscreen
+    @(118.0000 mm, 112.8750 mm): Pad 2 [GND] of C4 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(118.5750 mm, 109.8750 mm): Segment of U2 on F.Silkscreen
+    @(118.4750 mm, 109.6000 mm): Pad 5 [U2_SDO] of U2 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(112.0000 mm, 113.8000 mm): PCB text 'T4-S3 BACKPACK v1.0 | P5 PARAM' on F.Silkscreen
+    @(106.0000 mm, 112.8750 mm): Pad 2 [GND] of C2 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(109.4200 mm, 115.8000 mm): Reference field of J2
+    @(109.6200 mm, 115.8000 mm): PTH pad 4 [GNSS_RX_FROM_M10_TX] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(110.4200 mm, 117.1800 mm): Segment of J2 on F.Silkscreen
+    @(109.6200 mm, 115.8000 mm): PTH pad 4 [GNSS_RX_FROM_M10_TX] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(111.0000 mm, 117.1800 mm): Segment of J1 on F.Silkscreen
+    @(111.8000 mm, 115.8000 mm): PTH pad 1 [GND] of J2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(112.1000 mm, 105.7700 mm): Reference field of R3
+    @(111.2750 mm, 105.2000 mm): Pad 1 [VCC_3V3] of R2 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(112.1000 mm, 105.7700 mm): Reference field of R3
+    @(112.9250 mm, 105.2000 mm): Pad 2 [I2C_SDA] of R2 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(112.1000 mm, 103.7700 mm): Reference field of R2
+    @(112.0000 mm, 103.0000 mm): PTH pad 15 [<no net>] of H1
+
+** Found 4 unconnected pads **
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(102.6000 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 2.3000 mm
+    @(103.1100 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 18.2900 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(117.1750 mm, 104.0000 mm): Track [VCC_3V3] on F.Cu, length 4.0000 mm
+    @(117.8250 mm, 109.6000 mm): Track [VCC_3V3] on F.Cu, length 1.7250 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(107.0000 mm, 109.7125 mm): Track [GND] on F.Cu, length 1.0007 mm
+    @(106.5000 mm, 109.7125 mm): Track [GND] on F.Cu, length 0.9375 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(110.3750 mm, 109.5500 mm): Track [GND] on F.Cu, length 0.9250 mm
+    @(107.0000 mm, 109.7125 mm): Track [GND] on F.Cu, length 1.0007 mm
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+    - Footprint not found in libraries
+    - Footprint doesn't match copy in library
+
+** End of Report **

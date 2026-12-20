@@ -2,7 +2,7 @@
 
 ## 1. Vue d'ensemble
 
-**ESPerdu OS** est un firmware C++17 / PlatformIO conçu pour la gamme de compteurs GPS vélo/VTT/VAE open-source **ESPerdu**, reposant sur le SoC **ESP32-S3R8** (Xtensa dual-core LX7 240 MHz, 16 Mo Flash QIO, 8 Mo PSRAM OPI) et une dalle **AMOLED QSPI** (`RM690B0` 450×600 sur les versions 2,41", `CO5300` 466×466 sur la version ronde 1,75").
+**ESPerdu OS v1.1.0** est un firmware C++17 / PlatformIO conçu pour la gamme de compteurs GPS vélo/VTT/VAE open-source **ESPerdu** (3 modèles : **Core**, **Ultra-Raid**, **Top-Cap Round**), reposant sur le SoC **ESP32-S3R8** (Xtensa dual-core LX7 240 MHz, 16 Mo Flash QIO, 8 Mo PSRAM OPI) et une dalle **AMOLED QSPI** (`RM690B0` 450×600 sur **Core** Waveshare / LILYGO T4-S3 et **Ultra-Raid** ; `CO5300` 466×466 sur **Top-Cap Round** 1,75").
 
 ```mermaid
 flowchart LR
@@ -73,4 +73,4 @@ Trois profils configurables à la volée dans **Réglages** ou `/config.json` :
 1. **Performance (`5 Hz`)** : CPU 240 MHz, dalle active en continu, GNSS 5 Hz (idéal spéciales Enduro).
 2. **Trail Eco** : CPU 80 MHz en croisière, atténuation luminosité à 33 % après 30 s d'inactivité.
 3. **Raid Sleep** : Extinction complète de la dalle (`SLPIN`) après 20 s d'inactivité ; réveil instantané sur appui bouton ou tactile.
-4. **Veille Profonde (`Deep Sleep`)** : Coupe le rail 3,3 V des capteurs via le MOSFET P-Ch `AO3401` (`PIN_PERIPH_PWR_EN`), place l'ESP32-S3 en deep sleep (`< 100 µA`), réveil sur `BTN_1`.
+4. **Veille Profonde (`Deep Sleep`)** : Coupe le rail 3,3 V via le MOSFET `AO3401` (Waveshare) ou place le u-blox M10 en *Software Backup* (`UBX-RXM-PMREQ`) + power-down `QMI8658` + coupure `GPIO 9` AMOLED (LILYGO T4-S3), réveil `ext0` sur `BTN_1` (RTC GPIO `0` ou `21`). Sur T4-S3 (`SY6970`), un **Mode Hivernage manuel** (*Shipping Mode*, BATFET OFF `< 5 µA`, réveil USB-C) est disponible dans Réglages.

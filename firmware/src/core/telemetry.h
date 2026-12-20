@@ -77,6 +77,8 @@ struct TelemetrySnapshot {
     float speed_kmh = 0.0f;
     float heading_deg = 0.0f;
     uint8_t gnss_signal_bars = 0; // 0..4
+    uint8_t gnss_rate_hz = 1;     // Active u-blox rate (1 Hz default, 5 Hz manual Speciale D-)
+    uint32_t gnss_fallback_ms = 0; // millis() timestamp of last auto 5Hz->1Hz switch
 
     // --- Barometer & Altitude Fusion ---
     bool baro_ok = false;
@@ -147,6 +149,7 @@ struct TelemetrySnapshot {
     bool touch_locked = false;
     uint8_t brightness = 210;     // 0..255
     PowerProfile power_profile = PowerProfile::TRAIL_ECO;
+    bool screen_eco_off = false;  // True when AMOLED is in SLPIN while Core 0/sensors stay active
     bool sd_ready = false;
     bool wifi_ap_active = false;
     char wifi_ip[20] = "192.168.4.1";

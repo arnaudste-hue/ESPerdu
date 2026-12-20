@@ -6,6 +6,7 @@
 #ifdef ARDUINO
 #include <Arduino.h>
 #include <NimBLEDevice.h>
+#include "../core/power_manager.h"
 #endif
 
 namespace esperdu {
@@ -174,6 +175,9 @@ bool PhoneNotifyManager::push(PhoneNotifyType type, const char* sender, const ch
     n.timestampMs = nowMs;
     n.active = true;
     queue_[0] = n;
+#ifdef ARDUINO
+    g_power.wakeForAlert();
+#endif
     return true;
 }
 

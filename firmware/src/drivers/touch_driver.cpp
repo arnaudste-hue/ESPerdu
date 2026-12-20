@@ -32,6 +32,12 @@ bool TouchDriver::init() {
         Serial.println("[TOUCH] Detected CST9217 (0x5A)");
         return true;
     }
+#elif defined(BOARD_LILYGO_T4_S3) && BOARD_LILYGO_T4_S3
+    if (probeAddr(TOUCH_I2C_ADDR_CST226SE)) {
+        chip_ = TouchChip::CST226SE;
+        Serial.println("[TOUCH] Detected CST226SE (0x5A)");
+        return true;
+    }
 #else
     if (probeAddr(TOUCH_I2C_ADDR_FT6336)) {
         chip_ = TouchChip::FT6336;
@@ -55,7 +61,7 @@ void TouchDriver::setLocked(bool locked) {
         t.touch_locked = locked;
     });
 
-#if !defined(DISPLAY_IS_ROUND) || !DISPLAY_IS_ROUND
+#if !defined(DISPLAY_IS_ROUND) && !defined(BOARD_LILYGO_T4_S3)
     // Optional hardware sleep on CST816S during Rain-Lock (-12 mA)
     if (chip_ == TouchChip::CST816S) {
         Wire.beginTransmission(TOUCH_I2C_ADDR_CST816);
@@ -67,7 +73,7 @@ void TouchDriver::setLocked(bool locked) {
 }
 
 bool TouchDriver::readFT6336(int16_t& x, int16_t& y) {
-#if !defined(DISPLAY_IS_ROUND) || !DISPLAY_IS_ROUND
+#if !defined(DISPLAY_IS_ROUND) && !defined(BOARD_LILYGO_T4_S3)
     Wire.beginTransmission(TOUCH_I2C_ADDR_FT6336);
     Wire.write(0x02);
     if (Wire.endTransmission(false) != 0) return false;
@@ -90,7 +96,7 @@ bool TouchDriver::readFT6336(int16_t& x, int16_t& y) {
 }
 
 bool TouchDriver::readCST816(int16_t& x, int16_t& y) {
-#if !defined(DISPLAY_IS_ROUND) || !DISPLAY_IS_ROUND
+#if !defined(DISPLAY_IS_ROUND) && !defined(BOARD_LILYGO_T4_S3)
     Wire.beginTransmission(TOUCH_I2C_ADDR_CST816);
     Wire.write(0x02);
     if (Wire.endTransmission(false) != 0) return false;
@@ -134,14 +140,46 @@ bool TouchDriver::readCST9217(int16_t& x, int16_t& y) {
 #endif
 }
 
+bool TouchDriver::readCST226SE(int16_t& x, int16_t& y) {
+#if defined(BOARD_LILYGO_T4_S3) && BOARD_LILYGO_T4_S3
+    Wire.beginTransmission(TOUCH_I2C_ADDR_CST226SE);
+    Wire.write(0xD0);
+    Wire.write(0x00);
+    if (Wire.endTransmission(false) != 0) return false;
+    if (Wire.requestFrom(static_cast<uint8_t>(TOUCH_I2C_ADDR_CST226SE), static_cast<uint8_t>(7)) != 7) return false;
+
+    uint8_t buf[7];
+    for (int i = 0; i < 7; ++i) buf[i] = Wire.read();
+
+    // Send ACK (0xD000AB) so CST226SE clears touch status
+    Wire.beginTransmission(TOUCH_I2C_ADDR_CST226SE);
+    Wire.write(0xD0);
+    Wire.write(0x00);
+    Wire.write(0xAB);
+    Wire.endTransmission();
+
+    const uint8_t status = buf[0] & 0x0F;
+    const uint8_t fingers = buf[5] & 0x7F;
+    if (fingers == 0 || fingers > 5 || status != 0x06) return false;
+
+    x = (static_cast<int16_t>(buf[1]) << 4) | ((buf[3] >> 4) & 0x0F);
+    y = (static_cast<int16_t>(buf[2]) << 4) | (buf[3] & 0x0F);
+    return true;
+#else
+    (void)x; (void)y;
+    return false;
+#endif
+}
+
 bool TouchDriver::read(int16_t& x, int16_t& y) {
     if (locked_ || chip_ == TouchChip::NONE) return false;
 
     bool pressed = false;
     switch (chip_) {
-        case TouchChip::FT6336:  pressed = readFT6336(x, y); break;
-        case TouchChip::CST816S: pressed = readCST816(x, y); break;
-        case TouchChip::CST9217: pressed = readCST9217(x, y); break;
+        case TouchChip::FT6336:   pressed = readFT6336(x, y); break;
+        case TouchChip::CST816S:  pressed = readCST816(x, y); break;
+        case TouchChip::CST9217:  pressed = readCST9217(x, y); break;
+        case TouchChip::CST226SE: pressed = readCST226SE(x, y); break;
         default: break;
     }
     if (!pressed) return false;

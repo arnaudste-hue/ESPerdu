@@ -99,11 +99,15 @@ static void sensorTask(void* /*param*/) {
                 if (!g_demo.isEnabled() && snap.gnss_fix) {
                     const auto proj = g_gpx_track.projectPosition(snap.lat, snap.lon);
                     track_progress_m = proj.progress_m;
-                    g_telemetry.update([&proj](TelemetrySnapshot& t) {
+                    const bool off_track_now = (proj.dist_to_track_m > 40.0f);
+                    if (off_track_now && !snap.gpx_off_track_alert) {
+                        g_power.wakeForAlert();
+                    }
+                    g_telemetry.update([&proj, off_track_now](TelemetrySnapshot& t) {
                         t.gpx_progress_m = proj.progress_m;
                         t.gpx_remaining_dplus_m = proj.remaining_dplus_m;
                         t.gpx_off_track_m = proj.dist_to_track_m;
-                        t.gpx_off_track_alert = (proj.dist_to_track_m > 40.0f);
+                        t.gpx_off_track_alert = off_track_now;
                     });
                     g_tbt.update(proj.progress_m);
                     g_race_ghost.update(g_gpx_track, proj.progress_m);
@@ -131,6 +135,10 @@ static void sensorTask(void* /*param*/) {
             // BLE Rear Radar & Electronic Drivetrain snapshots
             g_radar.update(now_nav);
             const auto radar_snap = g_radar.getSnapshot();
+            if (radar_snap.connected && radar_snap.vehicleCount > 0 &&
+                radar_snap.maxThreat > snap.radar_threat) {
+                g_power.wakeForAlert();
+            }
             const auto dt_snap = g_drivetrain.getSnapshot();
             const auto& cur_lap = g_lap_manager.currentLap();
 

@@ -14,6 +14,7 @@
 #include "../core/lap_manager.h"
 #include "../core/ride_alerts.h"
 #include "../drivers/baro_driver.h"
+#include "../drivers/battery_driver.h"
 #include "../navigation/back_to_start.h"
 #include "../safety/bike_alarm.h"
 #include "../safety/crash_alert.h"
@@ -96,6 +97,14 @@ static void onStopSaveClick(lv_event_t*) {
 static void onSleepClick(lv_event_t*) {
     g_power.enterDeepSleep();
 }
+
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+static void onShippingModeClick(lv_event_t*) {
+    g_recorder.stopAndClose();
+    g_power.sleepDisplay();
+    g_battery.enterShippingMode();
+}
+#endif
 
 static void onActivityProfileCycle(lv_event_t*) {
     auto& c = g_config.get();
@@ -433,6 +442,20 @@ lv_obj_t* ScreenSettings::create() {
     lv_obj_set_style_text_color(l_slp, col(kColOrange), 0);
     lv_obj_center(l_slp);
 
+#if defined(HAS_PMIC_SY6970) && HAS_PMIC_SY6970
+    // Strictly manual Shipping Mode (BATFET OFF <5 uA — USB-C VBUS required to wake)
+    lv_obj_t* btn_ship = lv_btn_create(list);
+    styleDarkCard(btn_ship, 14);
+    lv_obj_set_size(btn_ship, DISPLAY_WIDTH - 24, 54);
+    lv_obj_set_style_border_color(btn_ship, col(kColTextMuted), 0);
+    lv_obj_add_event_cb(btn_ship, onShippingModeClick, LV_EVENT_CLICKED, nullptr);
+    lv_obj_t* l_ship = lv_label_create(btn_ship);
+    lv_label_set_text(l_ship, "MODE HIVERNAGE (USB REQUIS POUR REVEIL)");
+    lv_obj_set_style_text_font(l_ship, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(l_ship, col(kColYellow), 0);
+    lv_obj_center(l_ship);
+#endif
+
     return scr_;
 }
 
@@ -549,8 +572,8 @@ void ScreenSettings::update(const TelemetrySnapshot& snap) {
         cfg.buzzer_enabled ? col(kColNeonGreen) : col(kColTextMuted), 0);
 
     const char* prof_str = "Trail Eco";
-    if (snap.power_profile == PowerProfile::PERFORMANCE) prof_str = "Perf 5Hz";
-    else if (snap.power_profile == PowerProfile::RAID_SLEEP) prof_str = "Raid Sleep";
+    if (snap.power_profile == PowerProfile::PERFORMANCE) prof_str = "Perf";
+    else if (snap.power_profile == PowerProfile::RAID_SLEEP) prof_str = "Balade Eco";
     lv_label_set_text(lbl_prof_, prof_str);
 
     lv_label_set_text(lbl_demo_, snap.demo_mode ? "ACTIF" : "OFF");

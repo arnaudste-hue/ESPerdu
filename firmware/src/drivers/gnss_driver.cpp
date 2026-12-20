@@ -1,6 +1,8 @@
 #include "gnss_driver.h"
 #include <Arduino.h>
 #include <HardwareSerial.h>
+#include <sys/time.h>
+#include <time.h>
 #include "boards/board_config.h"
 #include "../core/telemetry.h"
 #include "../core/config_manager.h"
@@ -16,11 +18,39 @@ bool GnssDriver::init() {
     s_gnss_serial.setRxBufferSize(2048);
     s_gnss_serial.begin(GNSS_BAUD_DEFAULT, SERIAL_8N1, PIN_GNSS_RX, PIN_GNSS_TX);
     delay(50);
+#if defined(GNSS_USE_SW_BACKUP) && GNSS_USE_SW_BACKUP
+    wakeFromBackup();
+#endif
     configureM10(GNSS_DEFAULT_RATE_HZ);
     initialized_ = true;
     Serial.printf("[GNSS] UART%d ready (RX=%d TX=%d @ %d baud, %d Hz)\n",
                   GNSS_UART_NUM, PIN_GNSS_RX, PIN_GNSS_TX, GNSS_BAUD_DEFAULT, GNSS_DEFAULT_RATE_HZ);
     return true;
+}
+
+void GnssDriver::wakeFromBackup() {
+    // Send 0xFF bytes on UART TX to wake u-blox M10 from Software Backup Mode
+    const uint8_t wake_bytes[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+    s_gnss_serial.write(wake_bytes, sizeof(wake_bytes));
+    s_gnss_serial.flush();
+    delay(60);
+}
+
+void GnssDriver::enterBackupMode() {
+    if (!initialized_) return;
+    // UBX-RXM-PMREQ (0x02 0x41), 16-byte payload (v0):
+    //   version=0, reserved[3]=0, duration=0 (infinite),
+    //   flags=0x00000002 (backup), wakeupSources=0x00000008 (UART RXD)
+    const uint8_t payload[16] = {
+        0x00, 0x00, 0x00, 0x00, // version + reserved
+        0x00, 0x00, 0x00, 0x00, // duration = 0 ms (indefinite)
+        0x02, 0x00, 0x00, 0x00, // flags: bit 1 = backup
+        0x08, 0x00, 0x00, 0x00  // wakeupSources: bit 3 = rx_d (UART RX)
+    };
+    sendUbx(0x02, 0x41, payload, sizeof(payload));
+    s_gnss_serial.flush();
+    delay(30);
+    Serial.println("[GNSS] Sent UBX-RXM-PMREQ Software Backup (~15-30 uA)");
 }
 
 void GnssDriver::sendUbx(uint8_t cls, uint8_t id, const uint8_t* payload, uint16_t len) {
@@ -47,6 +77,14 @@ void GnssDriver::sendUbx(uint8_t cls, uint8_t id, const uint8_t* payload, uint16
 void GnssDriver::setUpdateRateHz(uint8_t hz) {
     if (hz < 1) hz = 1;
     if (hz > 10) hz = 10;
+    const uint8_t prev = current_rate_hz_;
+    current_rate_hz_ = hz;
+    if (hz > 1 && prev <= 1) {
+        high_rate_since_ms_ = millis();
+    } else if (hz <= 1) {
+        high_rate_since_ms_ = 0;
+    }
+
     const uint16_t meas_ms = 1000 / hz;
     // UBX-CFG-RATE (0x06 0x08): measRate, navRate=1, timeRef=UTC(0)
     const uint8_t payload[6] = {
@@ -56,6 +94,29 @@ void GnssDriver::setUpdateRateHz(uint8_t hz) {
         0x00, 0x00
     };
     sendUbx(0x06, 0x08, payload, sizeof(payload));
+
+    g_telemetry.update([hz](TelemetrySnapshot& t) {
+        t.gnss_rate_hz = hz;
+    });
+    Serial.printf("[GNSS] Update rate set to %u Hz\n", static_cast<unsigned>(hz));
+}
+
+void GnssDriver::requestUpdateRateHz(uint8_t hz) {
+    if (hz < 1) hz = 1;
+    if (hz > 10) hz = 10;
+    pending_rate_hz_ = hz;
+    pending_rate_change_ = true;
+}
+
+void GnssDriver::markAutoFallback() {
+    pending_fallback_notice_ = true;
+    const uint32_t now = millis();
+    requestUpdateRateHz(1);
+    g_telemetry.update([now](TelemetrySnapshot& t) {
+        t.gnss_rate_hz = 1;
+        t.gnss_fallback_ms = now;
+    });
+    Serial.println("[GNSS] Auto-fallback 5Hz -> 1Hz triggered");
 }
 
 void GnssDriver::configureM10(uint8_t rate_hz) {
@@ -63,6 +124,25 @@ void GnssDriver::configureM10(uint8_t rate_hz) {
 }
 
 void GnssDriver::update() {
+    // Apply deferred rate changes from Core 1 safely on Core 0
+    if (pending_rate_change_) {
+        pending_rate_change_ = false;
+        const uint8_t target = pending_rate_hz_;
+        if (initialized_) {
+            setUpdateRateHz(target);
+        } else {
+            current_rate_hz_ = target;
+            if (target <= 1) high_rate_since_ms_ = 0;
+            g_telemetry.update([target](TelemetrySnapshot& t) {
+                t.gnss_rate_hz = target;
+            });
+        }
+        if (pending_fallback_notice_) {
+            pending_fallback_notice_ = false;
+            g_buzzer.play(SoundPattern::CLICK);
+        }
+    }
+
     if (!initialized_ || g_demo.isEnabled()) return;
 
     while (s_gnss_serial.available() > 0) {
@@ -146,6 +226,25 @@ void GnssDriver::update() {
             t.day = gps_.date.day();
         }
     });
+
+    // Synchronize ESP32 internal POSIX clock on first valid GNSS date+time (useful without PCF85063 RTC)
+    if (!posix_clock_synced_ && gps_.date.isValid() && gps_.time.isValid() &&
+        gps_.date.year() >= 2024 && gps_.date.age() < 5000 && gps_.time.age() < 5000) {
+        struct tm tm_utc = {};
+        tm_utc.tm_year = static_cast<int>(gps_.date.year()) - 1900;
+        tm_utc.tm_mon  = static_cast<int>(gps_.date.month()) - 1;
+        tm_utc.tm_mday = static_cast<int>(gps_.date.day());
+        tm_utc.tm_hour = static_cast<int>(gps_.time.hour());
+        tm_utc.tm_min  = static_cast<int>(gps_.time.minute());
+        tm_utc.tm_sec  = static_cast<int>(gps_.time.second());
+        const time_t epoch = mktime(&tm_utc);
+        if (epoch > 1700000000) {
+            struct timeval tv = {epoch, 0};
+            settimeofday(&tv, nullptr);
+            posix_clock_synced_ = true;
+            Serial.println("[GNSS] ESP32 POSIX clock synchronized from GNSS");
+        }
+    }
 }
 
 } // namespace esperdu

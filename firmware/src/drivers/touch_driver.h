@@ -10,7 +10,8 @@ enum class TouchChip : uint8_t {
     NONE = 0,
     FT6336,
     CST816S,
-    CST9217
+    CST9217,
+    CST226SE
 };
 
 class TouchDriver {
@@ -26,6 +27,7 @@ private:
     bool readFT6336(int16_t& x, int16_t& y);
     bool readCST816(int16_t& x, int16_t& y);
     bool readCST9217(int16_t& x, int16_t& y);
+    bool readCST226SE(int16_t& x, int16_t& y);
 
     TouchChip chip_ = TouchChip::NONE;
     bool locked_ = false;

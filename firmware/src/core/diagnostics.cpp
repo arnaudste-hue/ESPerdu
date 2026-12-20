@@ -18,10 +18,16 @@ const char* HardwareDiagnostics::identifyI2cAddr(uint8_t addr) const {
         case 0x10: return "VEML7700 (Auto-Lux)";
         case 0x15: return "CST816S (Touch)";
         case 0x20: return "TCA9554 (IO Expander)";
+#if defined(BOARD_LILYGO_T4_S3) && BOARD_LILYGO_T4_S3
+        case 0x34: return "Qwiic Buzzer (Optional)";
+        case 0x5A: return "CST226SE (T4-S3 Touch)";
+#else
         case 0x34: return "AXP2101 (PMIC)";
+        case 0x5A: return "CST9217 (Round Touch)";
+#endif
         case 0x38: return "FT6336 (Touch)";
         case 0x51: return "PCF85063 (RTC)";
-        case 0x5A: return "CST9217 (Round Touch)";
+        case 0x6A: return "SY6970 (T4-S3 PMIC)";
         case 0x6B: return "QMI8658 (IMU 6-axis)";
         case 0x76: return "BMP280/BME280 (Baro)";
         case 0x77: return "BMP280/BME280 (Baro Alt)";

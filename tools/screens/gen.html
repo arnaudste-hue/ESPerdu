@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#fff}
+.s{width:450px;height:600px;background:#000;position:relative;overflow:hidden;display:none}
+body.h #history,body.c #charging,body.l #lowbat,body.b #b2s,body.a #alarm{display:block}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:700;font-size:14px;height:40px}
+.g{color:#22ff55}.cy{color:#00e5ff}.r{color:#ff3b30}.o{color:#ff9500}.y{color:#ffd60a}.m{color:#8e96a0}
+.card{background:#111418;border:1px solid #22272e;border-radius:14px;padding:10px}
+.cap{font-size:11px;font-weight:700;letter-spacing:.06em;color:#8e96a0;text-align:center}
+.btn{border-radius:12px;font-weight:800;font-size:14px;text-align:center;padding:14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22ff55;margin-right:6px}
+.bat{display:inline-block;border:2px solid #22ff55;border-radius:4px;padding:0 5px;color:#22ff55}
+.center{position:absolute;left:0;right:0;text-align:center}
+</style></head><body>
+<div id="history" class="s">
+ <div class="bar"><span><span class="dot"></span>GPS 14 <span class="cy">BLE</span> <span class="r">♥</span> <span class="o">⚡</span><span class="g">VAE</span></span><span>10:42</span><span class="bat">88%</span></div>
+ <div style="padding:6px 14px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">HISTORIQUE SORTIES</b><span class="card" style="padding:5px 12px;font-size:12px;font-weight:700;color:#00e5ff;border-radius:10px">⟳ Actualiser</span></div>
+ <div style="display:flex;gap:8px;padding:6px 12px">
+  <div class="card" style="flex:1;text-align:center"><div class="cap">SEMAINE</div><div class="g" style="font-size:24px;font-weight:800;margin-top:4px">128 km</div><div class="m" style="font-size:11px">+2 840m · 4</div></div>
+  <div class="card" style="flex:1;text-align:center"><div class="cap">MOIS</div><div class="cy" style="font-size:24px;font-weight:800;margin-top:4px">412 km</div><div class="m" style="font-size:11px">+9 310m · 13</div></div>
+  <div class="card" style="flex:1;text-align:center"><div class="cap">TOTAL</div><div class="o" style="font-size:24px;font-weight:800;margin-top:4px">3 860 km</div><div class="m" style="font-size:11px">+84 200m · 112</div></div>
+ </div>
+ <div style="padding:2px 12px;display:flex;flex-direction:column;gap:7px">
+  <div class="card" style="border-color:#22ff55"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>20/12 · Bois du Cerf</span><span class="g" style="font-size:12px">✓ SYNC</span></div><div class="m" style="font-size:12px;margin-top:4px">34.6 km · +1120m · 2h14 · 15.5 km/h · 12 sauts</div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>17/12 · Boucle Vallée</span><span class="g" style="font-size:12px">✓ SYNC</span></div><div class="m" style="font-size:12px;margin-top:4px">52.1 km · +1480m · 3h20 · 15.6 km/h · 7 sauts</div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>14/12 · Col des Trois Croix</span><span class="o" style="font-size:12px">A SYNC</span></div><div class="m" style="font-size:12px;margin-top:4px">28.4 km · +960m · 1h58 · 14.4 km/h</div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>10/12 · Enduro Pic Noir</span><span class="g" style="font-size:12px">✓ SYNC</span></div><div class="m" style="font-size:12px;margin-top:4px">41.9 km · +1650m · 3h02 · 13.8 km/h · 21 sauts</div></div>
+ </div>
+ <div style="position:absolute;bottom:10px;left:12px;right:12px">
+  <div class="m" style="font-size:12px;margin-bottom:6px;text-align:center">Selection : Bois du Cerf (34.6 km)</div>
+  <div style="display:flex;gap:8px"><div class="btn" style="flex:1;background:#0f2a30;border:1px solid #00e5ff;color:#00e5ff">CHARGER TRACE</div><div class="btn" style="flex:1;background:#2a1d0a;border:1px solid #ff9500;color:#ff9500">MODE GHOST</div></div>
+ </div>
+</div>
+
+<div id="charging" class="s">
+ <div class="center" style="top:90px;font-size:18px;font-weight:800" ><span class="g">⚡ EN CHARGE</span></div>
+ <div class="center" style="top:170px"><div style="width:150px;height:260px;margin:0 auto;border:5px solid #22ff55;border-radius:22px;position:relative;box-shadow:0 0 40px #22ff5533"><div style="position:absolute;left:50px;top:-17px;width:40px;height:12px;background:#22ff55;border-radius:4px 4px 0 0"></div><div style="position:absolute;left:8px;right:8px;bottom:8px;height:62%;background:linear-gradient(#22ff55,#16a34a);border-radius:12px"></div></div></div>
+ <div class="center" style="top:450px;font-size:56px;font-weight:800">62%</div>
+ <div class="center m" style="top:520px;font-size:14px;line-height:1.5">4.04 V · 00:41<br>Appuyez pour utiliser le GPS</div>
+</div>
+
+<div id="lowbat" class="s">
+ <div class="bar"><span><span class="dot"></span>GPS 14 <span class="cy">BLE</span></span><span>14:07</span><span class="bat" style="color:#ff9500;border-color:#ff9500">14%</span></div>
+ <div style="position:absolute;left:24px;right:24px;top:170px;background:#1a1204;border:2px solid #ff9500;border-radius:20px;padding:26px;text-align:center;box-shadow:0 0 50px #ff950033">
+  <div style="font-size:21px;font-weight:800;color:#ff9500">⚠ BATTERIE FAIBLE</div>
+  <div style="font-size:54px;font-weight:800;margin:18px 0 6px">14%</div>
+  <div class="m" style="font-size:14px;line-height:1.5">Batterie a 14% (3.58 V)<br>Mode Trail Eco active automatiquement.</div>
+  <div class="btn" style="margin-top:22px;background:#ff9500;color:#000">OK (MODE ECO)</div>
+ </div>
+</div>
+
+<div id="b2s" class="s">
+ <div class="bar"><span><span class="dot"></span>GPS 14 <span class="cy">BLE</span> <span class="r">♥</span></span><span>12:31</span><span class="bat">61%</span></div>
+ <div style="margin:6px 12px;border:1px solid #ff9500;background:#1a1204;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px"><div style="font-size:30px">🏁</div><div><div class="o" style="font-weight:800;font-size:17px">BACK-TO-START · 1.8 km</div><div class="m" style="font-size:12px">Hors trace · fil d'Ariane 412 pts · TracBack</div></div></div>
+ <svg width="450" height="410" style="position:absolute;top:110px;left:0" viewBox="0 0 450 410">
+  <g stroke="#12202a" fill="none"><path d="M0 60 Q150 20 450 90"/><path d="M0 150 Q200 110 450 200"/><path d="M0 300 Q220 250 450 330"/></g>
+  <path d="M60 370 Q70 260 150 220 T260 120 T330 40" stroke="#22ff55" stroke-width="7" fill="none" opacity=".35"/>
+  <path d="M225 290 Q230 230 200 190 T150 130 T85 60" stroke="#ff9500" stroke-width="6" stroke-dasharray="2 10" stroke-linecap="round" fill="none"/>
+  <line x1="225" y1="290" x2="85" y2="60" stroke="#00e5ff" stroke-width="2" stroke-dasharray="8 6" opacity=".7"/>
+  <circle cx="85" cy="60" r="16" fill="#22ff55" opacity=".25"/><circle cx="85" cy="60" r="8" fill="#22ff55"/><text x="104" y="52" fill="#22ff55" font-weight="800" font-size="14">DÉPART</text>
+  <circle cx="225" cy="290" r="22" fill="#00e5ff" opacity=".2"/><polygon points="225,268 238,306 225,297 212,306" fill="#00e5ff"/>
+ </svg>
+ <div style="position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:8px">
+  <div class="card" style="flex:1;text-align:center"><div class="cap">CAP DÉPART</div><div class="cy" style="font-size:28px;font-weight:800">318°</div><div class="m" style="font-size:11px">NO</div></div>
+  <div class="card" style="flex:1;text-align:center"><div class="cap">DISTANCE</div><div class="o" style="font-size:28px;font-weight:800">1.8 km</div><div class="m" style="font-size:11px">à vol d'oiseau</div></div>
+  <div class="card" style="flex:1;text-align:center"><div class="cap">MODE</div><div class="g" style="font-size:20px;font-weight:800;margin-top:6px">TracBack</div><div class="m" style="font-size:11px">tap = Direct</div></div>
+ </div>
+</div>
+
+<div id="alarm" class="s">
+ <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#3a0a08,#000 70%)"></div>
+ <div class="center" style="top:80px;font-size:70px">🚨</div>
+ <div class="center r" style="top:180px;font-size:30px;font-weight:800">ALARME ANTIVOL</div>
+ <div class="center" style="top:228px;font-size:16px;font-weight:700;color:#ffd60a">SIRÈNE ACTIVE · 95 dB</div>
+ <div style="position:absolute;left:24px;right:24px;top:290px" class="card"><div class="m" style="font-size:13px;line-height:1.7;text-align:center">Mouvement détecté par l'IMU (Δ 0.62 g)<br>Alerte LoRa / relais Cloud envoyée<br><b style="color:#fff">Position GPS transmise</b></div></div>
+ <div style="position:absolute;left:24px;right:24px;bottom:60px;text-align:center"><div class="btn" style="background:#22c55e;color:#000;font-size:16px">MAINTENIR 3 s POUR DÉSARMER</div><div class="m" style="font-size:12px;margin-top:10px">Pause Café · état : SIRENE</div></div>
+</div>
+<script>document.body.className=location.hash.slice(1)</script>
+</body></html>

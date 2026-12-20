@@ -9,6 +9,7 @@ class ImuRtcDriver {
 public:
     bool init();
     void update();
+    void enterSleep();
     void cancelCrashAlert();
     void syncRtcFromTelemetry();
 

@@ -25,6 +25,12 @@ void DisplayDriver::rounderCb(lv_disp_drv_t* /*disp_drv*/, lv_area_t* area) {
 }
 
 bool DisplayDriver::init() {
+#if defined(PIN_LCD_PWR_EN) && PIN_LCD_PWR_EN >= 0
+    pinMode(PIN_LCD_PWR_EN, OUTPUT);
+    digitalWrite(PIN_LCD_PWR_EN, HIGH);
+    delay(20);
+#endif
+
     if (PIN_LCD_RST >= 0) {
         pinMode(PIN_LCD_RST, OUTPUT);
         digitalWrite(PIN_LCD_RST, HIGH);

@@ -47,13 +47,15 @@ void StatusBar::update(const TelemetrySnapshot& snap) {
         ((snap.hr_connected || snap.ebike_connected) ? 2U : 0U) |
         (snap.touch_locked ? 4U : 0U) |
         (snap.wifi_ap_active ? 8U : 0U) |
-        (snap.usb_charging ? 16U : 0U);
+        (snap.usb_charging ? 16U : 0U) |
+        ((snap.gnss_rate_hz >= 5) ? 32U : 0U);
     if (state_hash == last_state_hash_) return;
     last_state_hash_ = state_hash;
 
-    char left[48];
-    snprintf(left, sizeof(left), "%s %s %s%s",
+    char left[64];
+    snprintf(left, sizeof(left), "%s %s%s %s%s",
              snap.gnss_fix ? LV_SYMBOL_GPS : "--",
+             (snap.gnss_rate_hz >= 5) ? "5Hz " : "",
              (snap.hr_connected || snap.ebike_connected) ? LV_SYMBOL_BLUETOOTH : "",
              snap.touch_locked ? "[LOCK] " : "",
              snap.wifi_ap_active ? LV_SYMBOL_WIFI : "");

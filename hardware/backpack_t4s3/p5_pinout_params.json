@@ -1,0 +1,58 @@
+{
+  "status": "PARAMETERIZED_PENDING_PHYSICAL_MEASUREMENT",
+  "board_target": "LILYGO T4-S3 Basic [H678]",
+  "connector": "P5 (2x15 PTH 1.27 mm low-profile)",
+  "note": "Verify pin 1 orientation and continuity for 3V3, GND, IO6, IO7, IO43, IO44, IO21, IO47, IO38, IO39 before fabrication.",
+  "pins": {
+    "1": {
+      "net": "VCC_3V3",
+      "gpio": "3V3",
+      "role": "3.3V supply"
+    },
+    "2": {
+      "net": "GND",
+      "gpio": "GND",
+      "role": "Ground"
+    },
+    "3": {
+      "net": "I2C_SDA",
+      "gpio": "GPIO 6",
+      "role": "I2C SDA (400 kHz)"
+    },
+    "4": {
+      "net": "I2C_SCL",
+      "gpio": "GPIO 7",
+      "role": "I2C SCL (400 kHz)"
+    },
+    "5": {
+      "net": "GNSS_TX_TO_M10_RX",
+      "gpio": "GPIO 43",
+      "role": "UART1 TX -> M10 RX (confirm datasheet)"
+    },
+    "6": {
+      "net": "GNSS_RX_FROM_M10_TX",
+      "gpio": "GPIO 44",
+      "role": "UART1 RX <- M10 TX (confirm datasheet)"
+    },
+    "7": {
+      "net": "BTN_1_WAKE",
+      "gpio": "GPIO 21",
+      "role": "Button 1 / RTC ext0 Deep Sleep wake"
+    },
+    "8": {
+      "net": "BTN_2_ACTION",
+      "gpio": "GPIO 47",
+      "role": "Button 2 / Action / Rain-Lock"
+    },
+    "9": {
+      "net": "PIEZO_PWM",
+      "gpio": "GPIO 38",
+      "role": "Piezo buzzer LEDC PWM (before R1 100R)"
+    },
+    "10": {
+      "net": "BTN_3_OPT",
+      "gpio": "GPIO 39",
+      "role": "Optional Button 3 extension"
+    }
+  }
+}

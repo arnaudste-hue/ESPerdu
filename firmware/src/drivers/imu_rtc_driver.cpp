@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <math.h>
+#include <time.h>
 #include "boards/board_config.h"
 #include "../core/telemetry.h"
 #include "../core/config_manager.h"
@@ -15,8 +16,10 @@ namespace esperdu {
 
 ImuRtcDriver g_imu_rtc;
 
+#if defined(I2C_ADDR_PCF85063)
 static uint8_t bcd2dec(uint8_t val) { return ((val >> 4) * 10) + (val & 0x0F); }
 static uint8_t dec2bcd(uint8_t val) { return static_cast<uint8_t>(((val / 10) << 4) | (val % 10)); }
+#endif
 
 bool ImuRtcDriver::initQmi8658() {
     Wire.beginTransmission(I2C_ADDR_QMI8658);
@@ -63,13 +66,18 @@ bool ImuRtcDriver::readAccelG(float& ax, float& ay, float& az) {
 }
 
 bool ImuRtcDriver::initPcf85063() {
+#if defined(I2C_ADDR_PCF85063)
     Wire.beginTransmission(I2C_ADDR_PCF85063);
     if (Wire.endTransmission() != 0) return false;
     Serial.println("[RTC] PCF85063 detected (0x51)");
     return true;
+#else
+    return false;
+#endif
 }
 
 bool ImuRtcDriver::readRtc() {
+#if defined(I2C_ADDR_PCF85063)
     Wire.beginTransmission(I2C_ADDR_PCF85063);
     Wire.write(0x04); // Seconds register
     if (Wire.endTransmission(false) != 0) return false;
@@ -96,9 +104,13 @@ bool ImuRtcDriver::readRtc() {
         });
     }
     return true;
+#else
+    return false;
+#endif
 }
 
 void ImuRtcDriver::syncRtcFromTelemetry() {
+#if defined(I2C_ADDR_PCF85063)
     if (!rtc_ok_) return;
     const auto snap = g_telemetry.getSnapshot();
     Wire.beginTransmission(I2C_ADDR_PCF85063);
@@ -110,6 +122,16 @@ void ImuRtcDriver::syncRtcFromTelemetry() {
     Wire.write(0);
     Wire.write(dec2bcd(snap.month));
     Wire.write(dec2bcd(static_cast<uint8_t>(snap.year >= 2000 ? snap.year - 2000 : 26)));
+    Wire.endTransmission();
+#endif
+}
+
+void ImuRtcDriver::enterSleep() {
+    if (!imu_ok_) return;
+    // CTRL7 (0x08) = 0x00 -> Power-down Accelerometer & Gyroscope (~15 uA)
+    Wire.beginTransmission(I2C_ADDR_QMI8658);
+    Wire.write(0x08);
+    Wire.write(0x00);
     Wire.endTransmission();
 }
 
@@ -127,9 +149,29 @@ void ImuRtcDriver::cancelCrashAlert() {
 void ImuRtcDriver::update() {
     const uint32_t now = millis();
 
-    if (rtc_ok_ && now - last_rtc_ms_ >= 1000) {
+    if (now - last_rtc_ms_ >= 1000) {
         last_rtc_ms_ = now;
-        readRtc();
+        if (rtc_ok_) {
+            readRtc();
+        } else if (!g_demo.isEnabled()) {
+            // Fallback to internal ESP32 POSIX clock (synced on first GNSS fix)
+            time_t epoch = time(nullptr);
+            if (epoch > 1700000000) {
+                epoch += static_cast<time_t>(g_config.get().tz_offset_hours) * 3600;
+                struct tm tm_now = {};
+                gmtime_r(&epoch, &tm_now);
+                g_telemetry.update([&](TelemetrySnapshot& t) {
+                    if (!t.gnss_fix) {
+                        t.hour   = static_cast<uint8_t>(tm_now.tm_hour);
+                        t.minute = static_cast<uint8_t>(tm_now.tm_min);
+                        t.second = static_cast<uint8_t>(tm_now.tm_sec);
+                        t.day    = static_cast<uint8_t>(tm_now.tm_mday);
+                        t.month  = static_cast<uint8_t>(tm_now.tm_mon + 1);
+                        t.year   = static_cast<uint16_t>(tm_now.tm_year + 1900);
+                    }
+                });
+            }
+        }
     }
 
     if (imu_ok_ && now - last_imu_ms_ >= 40) {

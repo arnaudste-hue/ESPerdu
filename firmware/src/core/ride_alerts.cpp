@@ -5,6 +5,7 @@
 #ifdef ARDUINO
 #include <Arduino.h>
 #include "buzzer.h"
+#include "power_manager.h"
 #endif
 
 namespace esperdu {
@@ -63,6 +64,9 @@ void RideAlertsManager::triggerAlert(RideAlertType type, RideAlertIcon icon,
     alert_.acknowledged = false;
 
 #ifdef ARDUINO
+    if (type == RideAlertType::HYDRATION || type == RideAlertType::NUTRITION) {
+        g_power.wakeForAlert();
+    }
     if (type == RideAlertType::HR_ZONE || type == RideAlertType::POWER_ZONE) {
         g_buzzer.play(SoundPattern::HR_ALERT);
     } else {

@@ -127,13 +127,14 @@ void TbtEngine::update(float progress_m) {
     const bool show_alert = (dist_to_turn <= 150.0f);
 
 #ifdef ARDUINO
-    // Trigger wake + piezo double-beep at 60m and 15m before turn
+    // Trigger temporary wake (12s) + piezo double-beep at 60m and 15m before turn
     if (dist_to_turn <= 60.0f && last_beep_60_idx_ != next_idx) {
         last_beep_60_idx_ = next_idx;
-        g_power.notifyUserActivity(); // Wakes display in Raid Sleep mode!
+        g_power.wakeForAlert();
         g_buzzer.play(SoundPattern::TBT_TURN);
     } else if (dist_to_turn <= 18.0f && last_beep_15_idx_ != next_idx) {
         last_beep_15_idx_ = next_idx;
+        g_power.wakeForAlert();
         g_buzzer.play(SoundPattern::TBT_TURN);
     }
 

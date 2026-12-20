@@ -62,6 +62,8 @@ private:
     lv_obj_t* crash_lbl_ = nullptr;
     lv_obj_t* jump_toast_ = nullptr;
     lv_obj_t* jump_lbl_ = nullptr;
+    lv_obj_t* gnss_toast_ = nullptr;
+    lv_obj_t* gnss_lbl_ = nullptr;
     PowerOverlay power_overlay_{};
 };
 

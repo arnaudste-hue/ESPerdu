@@ -1,0 +1,96 @@
+ERC report (2026-12-20T17:28:21, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Connector_PinHeader_1.27mm'
+    ; warning
+    @(45.72 mm, 68.58 mm): Symbol H1 [P5_2x15_1.27]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(45.72 mm, 68.58 mm): Symbol H1 [P5_2x15_1.27]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Package_LGA'
+    ; warning
+    @(119.38 mm, 53.34 mm): Symbol U1 [QMI8658C]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(119.38 mm, 53.34 mm): Symbol U1 [QMI8658C]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Package_LGA'
+    ; warning
+    @(119.38 mm, 96.52 mm): Symbol U2 [BMP280]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(119.38 mm, 96.52 mm): Symbol U2 [BMP280]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Capacitor_SMD'
+    ; warning
+    @(119.38 mm, 129.54 mm): Symbol C1 [C_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(119.38 mm, 129.54 mm): Symbol C1 [C_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Capacitor_SMD'
+    ; warning
+    @(119.38 mm, 144.78 mm): Symbol C2 [C_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(119.38 mm, 144.78 mm): Symbol C2 [C_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Jumper'
+    ; warning
+    @(177.80 mm, 48.26 mm): Symbol SJ_SA0 [SJ_3]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 48.26 mm): Symbol SJ_SA0 [SJ_3]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Jumper'
+    ; warning
+    @(177.80 mm, 68.58 mm): Symbol SJ_SDO [SJ_3]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 68.58 mm): Symbol SJ_SDO [SJ_3]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Resistor_SMD'
+    ; warning
+    @(177.80 mm, 91.44 mm): Symbol R1 [R_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 91.44 mm): Symbol R1 [R_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Resistor_SMD'
+    ; warning
+    @(177.80 mm, 106.68 mm): Symbol R2 [R_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 106.68 mm): Symbol R2 [R_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Resistor_SMD'
+    ; warning
+    @(177.80 mm, 121.92 mm): Symbol R3 [R_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 121.92 mm): Symbol R3 [R_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Capacitor_SMD'
+    ; warning
+    @(177.80 mm, 137.16 mm): Symbol C3 [C_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 137.16 mm): Symbol C3 [C_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Capacitor_SMD'
+    ; warning
+    @(177.80 mm, 152.40 mm): Symbol C4 [C_0603]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(177.80 mm, 152.40 mm): Symbol C4 [C_0603]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Connector_PinHeader_2.54mm'
+    ; warning
+    @(228.60 mm, 50.80 mm): Symbol J1 [Pads_1x04]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(228.60 mm, 50.80 mm): Symbol J1 [Pads_1x04]
+[footprint_link_issues]: La configuration actuelle n'inclut pas la librairie d'empreintes 'Connector_PinHeader_2.54mm'
+    ; warning
+    @(228.60 mm, 81.28 mm): Symbol J2 [Pads_1x05]
+[lib_symbol_issues]: La configuration actuelle n'inclut pas la librairie de symboles 'Backpack'
+    ; warning
+    @(228.60 mm, 81.28 mm): Symbol J2 [Pads_1x05]
+
+ ** ERC messages: 28  Errors 0  Warnings 28
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

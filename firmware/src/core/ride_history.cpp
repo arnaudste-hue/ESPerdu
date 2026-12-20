@@ -229,7 +229,8 @@ bool RideHistory::loadJsonEntry(const char* dir_path, const char* filename, Ride
     }
 
     snprintf(out.filename, sizeof(out.filename), "%s", filename);
-    snprintf(out.summaryPath, sizeof(out.summaryPath), "%s", full_path);
+    snprintf(out.summaryPath, sizeof(out.summaryPath), "%.*s",
+             static_cast<int>(sizeof(out.summaryPath) - 1), full_path);
 
     char stem[48];
     makeStem(filename, stem, sizeof(stem));

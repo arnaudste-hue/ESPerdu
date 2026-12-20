@@ -42,7 +42,7 @@ void CrashAlertSystem::triggerTestCrash() {
     state_ = CrashState::COUNTDOWN;
     state_enter_ms_ = millis();
     last_beep_ms_ = 0;
-    g_power.notifyUserActivity();
+    g_power.wakeForAlert(30000UL);
     g_power.setBrightness(255);
     g_buzzer.play(SoundPattern::CRASH_ALARM);
     g_telemetry.update([](TelemetrySnapshot& t) {
@@ -86,7 +86,7 @@ void CrashAlertSystem::update() {
             state_ = CrashState::COUNTDOWN;
             state_enter_ms_ = now;
             last_beep_ms_ = 0;
-            g_power.notifyUserActivity();
+            g_power.wakeForAlert(30000UL);
             g_power.setBrightness(255);
             g_buzzer.play(SoundPattern::CRASH_ALARM);
             g_telemetry.update([](TelemetrySnapshot& t) {

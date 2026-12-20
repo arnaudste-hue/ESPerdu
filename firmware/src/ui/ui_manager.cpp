@@ -7,6 +7,7 @@
 #include "../core/lap_manager.h"
 #include "../core/ride_history.h"
 #include "../core/buzzer.h"
+#include "../core/power_manager.h"
 #include "../drivers/display_driver.h"
 #include "../drivers/touch_driver.h"
 #include "../drivers/imu_rtc_driver.h"
@@ -500,16 +501,47 @@ void UiManager::updateCrashOverlay(const TelemetrySnapshot& snap) {
         jump_toast_ = nullptr;
         jump_lbl_ = nullptr;
     }
+
+    // Brief GNSS auto-fallback indicator ("5Hz -> 1Hz") for 4s
+    const bool show_gnss_fallback =
+        (snap.gnss_fallback_ms > 0 && (millis() - snap.gnss_fallback_ms) < 4000);
+    if (show_gnss_fallback && !show_jump) {
+        if (!gnss_toast_) {
+            gnss_toast_ = lv_obj_create(lv_layer_top());
+            lv_obj_set_size(gnss_toast_, DISPLAY_WIDTH - 96, 44);
+            lv_obj_align(gnss_toast_, LV_ALIGN_TOP_MID, 0, 56);
+            lv_obj_set_style_bg_color(gnss_toast_, col(0x161E24), 0);
+            lv_obj_set_style_border_color(gnss_toast_, col(kColCyan), 0);
+            lv_obj_set_style_border_width(gnss_toast_, 2, 0);
+            lv_obj_set_style_radius(gnss_toast_, 12, 0);
+            gnss_lbl_ = lv_label_create(gnss_toast_);
+            lv_obj_set_style_text_font(gnss_lbl_, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_color(gnss_lbl_, col(kColCyan), 0);
+            lv_obj_center(gnss_lbl_);
+            lv_label_set_text(gnss_lbl_, "GNSS 5Hz -> 1Hz");
+        }
+    } else if (gnss_toast_) {
+        lv_obj_del(gnss_toast_);
+        gnss_toast_ = nullptr;
+        gnss_lbl_ = nullptr;
+    }
 }
 
 void UiManager::update() {
-    lv_timer_handler();
+    // Keep AMOLED completely quiet during SCREEN_ECO_OFF (no unnecessary LVGL redraws)
+    if (!g_power.isScreenEcoOff()) {
+        lv_timer_handler();
+    }
 
     const uint32_t now = millis();
     if (now - last_refresh_ms_ < 250) return;
     last_refresh_ms_ = now;
 
     const auto snap = g_telemetry.getSnapshot();
+    if (g_power.isScreenEcoOff() && !snap.crash_alert_active) {
+        return;
+    }
+
     updateCrashOverlay(snap);
     power_overlay_.update(snap);
     g_overlay_alerts.update();
