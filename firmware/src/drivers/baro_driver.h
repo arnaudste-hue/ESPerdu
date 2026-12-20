@@ -11,6 +11,7 @@ namespace esperdu {
 class AltimeterFilter {
 public:
     void reset(float initial_alt_m);
+    void recalibrate(float known_alt_m);
     void update(float baro_alt_m, float gnss_alt_m, bool gnss_valid, float delta_dist_m, bool recording);
 
     float altitudeM() const { return fused_alt_m_; }
@@ -35,10 +36,16 @@ public:
     void update();
     void resetSessionStats();
 
+    void calibrateToAltitude(float knownAltM);
+    void setCalibrationOffset(float offsetM);
+    float calibrationOffset() const { return calib_offset_m_; }
+
 private:
     bool ok_ = false;
     uint32_t last_read_ms_ = 0;
     float last_ride_dist_m_ = 0.0f;
+    float last_raw_baro_alt_m_ = 0.0f;
+    float calib_offset_m_ = 0.0f;
     AltimeterFilter filter_{};
 };
 

@@ -115,6 +115,43 @@ FormattedMetric formatDataField(DataFieldId id, const TelemetrySnapshot& snap) {
             m.accent_hex = (snap.ghost_delta_s <= 0.0f) ? 0x22FF55 : 0xFF3B30;
             snprintf(m.value, sizeof(m.value), "%+.1f", snap.ghost_delta_s);
             break;
+        case DataFieldId::LAP_TIME:
+            m.label = "TEMPS TOUR"; m.unit = ""; m.accent_hex = 0x2B95FF;
+            if (snap.lap_duration_s >= 3600U) {
+                snprintf(m.value, sizeof(m.value), "%lu:%02lu:%02lu",
+                         static_cast<unsigned long>(snap.lap_duration_s / 3600U),
+                         static_cast<unsigned long>((snap.lap_duration_s % 3600U) / 60U),
+                         static_cast<unsigned long>(snap.lap_duration_s % 60U));
+            } else {
+                snprintf(m.value, sizeof(m.value), "%02lu:%02lu",
+                         static_cast<unsigned long>(snap.lap_duration_s / 60U),
+                         static_cast<unsigned long>(snap.lap_duration_s % 60U));
+            }
+            break;
+        case DataFieldId::LAP_DIST:
+            m.label = "DIST TOUR"; m.unit = "km"; m.accent_hex = 0x2B95FF;
+            snprintf(m.value, sizeof(m.value), "%.2f", snap.lap_dist_m / 1000.0f);
+            break;
+        case DataFieldId::GEAR_RATIO:
+            m.label = "BRAQUET"; m.unit = ""; m.accent_hex = 0x00E5FF;
+            if (snap.drivetrain_connected && snap.gear_ratio[0] != '\0') {
+                snprintf(m.value, sizeof(m.value), "%s", snap.gear_ratio);
+            }
+            break;
+        case DataFieldId::CLIMB_REM:
+            m.label = "COTE REST."; m.unit = ""; m.accent_hex = 0xFF9500;
+            if (snap.climb_active) {
+                if (snap.climb_rem_dist_m >= 1000.0f) {
+                    snprintf(m.value, sizeof(m.value), "%.1fkm +%.0fm",
+                             static_cast<double>(snap.climb_rem_dist_m / 1000.0f),
+                             static_cast<double>(snap.climb_rem_gain_m));
+                } else {
+                    snprintf(m.value, sizeof(m.value), "%.0fm +%.0fm",
+                             static_cast<double>(snap.climb_rem_dist_m),
+                             static_cast<double>(snap.climb_rem_gain_m));
+                }
+            }
+            break;
         default:
             break;
     }

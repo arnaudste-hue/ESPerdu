@@ -20,7 +20,8 @@ void BikeGarage::loadDefaults() {
     BikeProfile b0{};
     strlcpy(b0.name, "SC Tallboy 29", sizeof(b0.name));
     b0.is_ebike = false;
-    b0.wheel_circ_mm = 2300;
+    b0.wheel_circ_mm = 2288;
+    b0.wheelCircumferenceMm = 2288;
     b0.battery_wh = 0;
     strlcpy(b0.ebike_proto, "none", sizeof(b0.ebike_proto));
     b0.fork_psi = 92;
@@ -37,6 +38,7 @@ void BikeGarage::loadDefaults() {
     strlcpy(b1.name, "YT Decoy EP8", sizeof(b1.name));
     b1.is_ebike = true;
     b1.wheel_circ_mm = 2240; // Mullet 29/27.5
+    b1.wheelCircumferenceMm = 2240;
     b1.battery_wh = 720;
     strlcpy(b1.ebike_proto, "shimano", sizeof(b1.ebike_proto));
     b1.fork_psi = 105;
@@ -147,7 +149,10 @@ bool BikeGarage::fromJson(const char* json_str) {
         BikeProfile b{};
         strlcpy(b.name, o["name"] | "VTT", sizeof(b.name));
         b.is_ebike = o["is_ebike"] | false;
-        b.wheel_circ_mm = o["wheel_circ_mm"] | 2300;
+        uint16_t wheelMm = o["wheelCircumferenceMm"] | (o["wheel_circ_mm"] | 2288);
+        if (wheelMm < 1000 || wheelMm > 3000) wheelMm = 2288;
+        b.wheelCircumferenceMm = wheelMm;
+        b.wheel_circ_mm = wheelMm;
         b.battery_wh = o["battery_wh"] | 0;
         strlcpy(b.ebike_proto, o["ebike_proto"] | "auto", sizeof(b.ebike_proto));
         b.fork_psi = o["fork_psi"] | 95;
@@ -173,7 +178,9 @@ void BikeGarage::toJson(char* out_buf, size_t out_len) const {
         JsonObject o = arr.add<JsonObject>();
         o["name"] = b.name;
         o["is_ebike"] = b.is_ebike;
-        o["wheel_circ_mm"] = b.wheel_circ_mm;
+        const uint16_t wheelMm = b.wheelCircumferenceMm ? b.wheelCircumferenceMm : b.wheel_circ_mm;
+        o["wheel_circ_mm"] = wheelMm;
+        o["wheelCircumferenceMm"] = wheelMm;
         o["battery_wh"] = b.battery_wh;
         o["ebike_proto"] = b.ebike_proto;
         o["fork_psi"] = b.fork_psi;

@@ -1,5 +1,33 @@
 # Changelog — ESPerdu OS
 
+## [1.1.0] — 2026-12-20 (Pack Fonctions Clés GPS Vélo : ClimbPro, Radar BLE, FIT v2.0 & Cloud Sync)
+
+### Navigation Avancée & Cartographie AMOLED
+* **ClimbPro (`ClimbProEngine` + `ScreenClimb`)** : Détection automatique des côtes sur toute trace GPX (longueur ≥ 300 m, D+ ≥ 30 m, pente moy. ≥ 3 %) et profil AMOLED coloré par tranche de pente (vert `< 4 %`, jaune `4–7 %`, orange `7–10 %`, rouge `> 10 %`), distance/D+/pente moyenne restante et progression en direct.
+* **Mode Track-Up (Cap en haut) & Pan tactile (`MapTileEngine` + `ScreenMap`)** : Bascule rapide **Nord / Cap en haut (`N / ▲`)**, déplacement tactile par glisser avec bouton **Recentrer** automatique.
+* **Back-to-Start / TracBack & Vecteur Retour (`BackToStartEngine`)** : Enregistrement fil d'Ariane (512 pts), retour au départ par le chemin inverse (*TracBack*) ou ligne directe (*Direct-to-Start*), et flèche de retour vers la trace en cas de hors-trace.
+* **Waypoints & POI `<wpt>` (`WaypointManager`)** : Parsing complet des `<wpt>` GPX et ajout de POI terrain (`Eau`, `Sommet`, `Abri`, `Danger`) persistés dans `/pois.json`, affichés sur la carte avec distance au prochain POI.
+
+### Entraînement, Profils & Sécurité
+* **Tours / Laps (`LapManager`)** : Laps manuels (appui court) et **Auto-Lap** configurable par distance, récapitulatif et intégration FIT.
+* **Rappels Nutrition / Hydratation & Zones (`RideAlertsEngine` + `OverlayAlerts`)** : Alertes périodiques *Boire* / *Manger* configurables et alertes de dépassement de zones cardio/puissance avec bannière acquittable au tap.
+* **Profils d'Activité** : Sélection persistée (VTT, Enduro, VTTAE, Gravel/Route) dans `/config.json`.
+* **Historique des Sorties & Menu Fin de Sortie (`RideHistory` + `ScreenHistory` + `ScreenRideEnd`)** : Bilan complet à l'arrêt (**Reprendre / Sauvegarder / Supprimer**, distance, D+, durée, Vmoy, FC moy, sauts, calories, Laps) et navigateur d'historique SD (totaux Semaine/Mois/Total, rechargement trace / mode Ghost).
+* **Alarme Antivol IMU — Pause Café (`BikeAlarm`)** : Surveillance accéléromètre (`ARMING / ARMED / WARNING / TRIGGERED`), alarme sonore + alerte distante, désarmement par maintien appui long 3 s.
+
+### Capteurs BLE, Calibration, Export FIT v2.0 & Cloud Sync
+* **Radar arrière BLE (`RadarProvider` + `OverlayAlerts`)** : Compatible Garmin Varia / radars BLE, barre latérale AMOLED temps réel (jusqu'à 8 véhicules, distance et niveau de menace).
+* **Transmissions électroniques BLE (`DrivetrainProvider`)** : Support **Shimano Di2** et **SRAM AXS** (braquet affiché ex. `32×42`, batterie dérailleur, compteur de changements de vitesse).
+* **Notifications Smartphone BLE (`PhoneNotifyManager`)** : Serveur GATT concurrent (Gadgetbridge / ANCS) pour alertes Appel / SMS / App affichées en bannière discrète.
+* **Calibration Altimètre & Circonférence Roue** : Recalage manuel de l'altimètre barométrique sur une borne connue (`calibrateToAltitude` + offset persisté) et circonférence de roue configurable par vélo (`wheelCircumferenceMm`) pour capteur CSC.
+* **Export natif `.fit` v2.0 (`FitWriter`) & Cloud Sync (`CloudSyncClient`)** : Enregistrement binaire ANT+ FIT v2.0 dans `/rides/` (compatible Strava / Intervals.icu / Garmin Connect), synchronisation Wi-Fi (Strava, Intervals.icu, Webhook) et téléchargement GPX direct par URL.
+* **Écrans Perso étendus (28 métriques)** : Ajout des 4 métriques `Temps Tour (Lap)`, `Distance Tour`, `Braquet Di2/AXS` et `Reste Côte ClimbPro` (indices `24..27`).
+
+### Outils Compagnons (`desktop/`, `web/`, `tools/`)
+* **`desktop/esperdu_manager.py`** : Nouvel onglet **Écrans Perso** (parité USB `GET_SCREENS` / `SET_SCREENS`, pages 1–3, layouts `2×2 / 2×3 / Hero 1+4`, 28 métriques + aperçu AMOLED), **Import GPX par URL** (direct / VisuGPX) et **Inspecteur `.FIT` / historique `/rides/`**.
+* **`web/gpx.html` & `deploy_esperdu/web/gpx.html`** : Visualisation des `<wpt>` sur Leaflet, outil d'ajout de POI (`Eau`, `Sommet`, `Abri`, `Danger`) avant export GPX et panneau **Aperçu ClimbPro**.
+* **`tools/gpx_validator.py`** : Extraction des `<wpt>` et détection automatique des côtes (`detect_climbs`).
+
 ## [1.0.0-rc1] — 2026-12-20 (Pack VTT Avancé : Garage, Chute/ICE, Sauts & Réglages Locaux)
 
 ### Écrans de Données Personnalisés (`CustomScreensManager` + `ScreenCustom`)

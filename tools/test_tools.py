@@ -44,6 +44,52 @@ class TestESPerduTools(unittest.TestCase):
         sample = os.path.join(os.path.dirname(__file__), "..", "examples", "bois_du_cerf_demo.gpx")
         rc = gpx_validator.validate_gpx(sample)
         self.assertEqual(rc, 0)
+        info = gpx_validator.analyze_gpx(sample)
+        self.assertEqual(info["waypoint_count"], 0)
+        self.assertEqual(len(info["climbs"]), 1)
+        climb = info["climbs"][0]
+        self.assertGreater(climb["length_m"], 500.0)
+        self.assertAlmostEqual(climb["gain_m"], 253.0, delta=2.0)
+        self.assertGreater(climb["avg_grade_pct"], 5.0)
+
+    def test_gpx_waypoints_and_multi_climbs(self):
+        # Synthetic GPX with 2 <wpt> POIs before <trk> and 2 distinct climbs separated by descent
+        pts_xml = []
+        lat = 48.0000
+        # Climb 1: 0 -> 500m (~550m horiz, +60m gain -> ~10.8%)
+        for i in range(6):
+            pts_xml.append(f'<trkpt lat="{lat + i * 0.001:.6f}" lon="6.800000"><ele>{200 + i * 12:.1f}</ele></trkpt>')
+        # Descent: drop 45m (> 20m max_drop_m)
+        for i in range(1, 5):
+            pts_xml.append(f'<trkpt lat="{lat + (5 + i) * 0.001:.6f}" lon="6.800000"><ele>{260 - i * 12:.1f}</ele></trkpt>')
+        # Climb 2: +80m over ~660m
+        for i in range(1, 7):
+            pts_xml.append(f'<trkpt lat="{lat + (9 + i) * 0.001:.6f}" lon="6.800000"><ele>{212 + i * 14:.1f}</ele></trkpt>')
+
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">\n'
+            '  <wpt lat="48.002000" lon="6.800000"><ele>224.0</ele><name>Source Fraiche</name><sym>Water</sym><type>Eau</type></wpt>\n'
+            '  <wpt lat="48.005000" lon="6.800000"><ele>260.0</ele><name>Col Nord</name><sym>Summit</sym><type>Sommet</type></wpt>\n'
+            '  <trk><name>Boucle Double Cote</name><trkseg>\n'
+            + "\n".join(pts_xml)
+            + "\n  </trkseg></trk>\n</gpx>\n"
+        )
+        info = gpx_validator.analyze_gpx_xml(xml)
+        self.assertEqual(info["name"], "Boucle Double Cote")
+        self.assertEqual(info["waypoint_count"], 2)
+        self.assertEqual(info["waypoints"][0]["name"], "Source Fraiche")
+        self.assertEqual(info["waypoints"][1]["type"], "Sommet")
+        self.assertEqual(len(info["climbs"]), 2)
+        self.assertAlmostEqual(info["climbs"][0]["gain_m"], 60.0, delta=1.0)
+        self.assertAlmostEqual(info["climbs"][1]["gain_m"], 84.0, delta=1.0)
+        report = gpx_validator.format_report(info)
+        self.assertIn("Waypoints (<wpt>): 2", report)
+        self.assertIn("Climbs detected : 2", report)
+
+    def test_detect_climbs_flat_track(self):
+        flat = [(48.0 + i * 0.001, 6.8, 300.0 + (i % 2) * 1.0) for i in range(10)]
+        self.assertEqual(gpx_validator.detect_climbs(flat), [])
 
     def test_prepare_sd_starter_pack(self):
         import json, subprocess, tempfile
@@ -80,6 +126,36 @@ class TestESPerduTools(unittest.TestCase):
             z0, _, x0, y0, off0 = struct.unpack("<B3siiI", data[16:32])
             self.assertEqual((z0, x0, y0, off0), (15, 17007, 11379, 48))
             self.assertEqual(len(data), 16 + 2 * 16 + 2 * 131072)
+
+    def test_desktop_custom_screens_and_fit_inspector(self):
+        import struct, tempfile
+        desktop_dir = os.path.join(os.path.dirname(__file__), "..", "desktop")
+        if desktop_dir not in sys.path:
+            sys.path.insert(0, desktop_dir)
+        import esperdu_manager
+
+        self.assertEqual(len(esperdu_manager.CUSTOM_METRICS), 28)
+        self.assertEqual(esperdu_manager.CUSTOM_METRICS[24], "Temps Tour (Lap)")
+        self.assertEqual(esperdu_manager.CUSTOM_METRICS[25], "Distance Tour")
+        self.assertEqual(esperdu_manager.CUSTOM_METRICS[26], "Braquet Di2/AXS")
+        self.assertEqual(esperdu_manager.CUSTOM_METRICS[27], "Reste Côte ClimbPro")
+        defaults = esperdu_manager.default_custom_screens()
+        self.assertEqual(len(defaults["pages"]), 3)
+        for p in defaults["pages"]:
+            self.assertIn(p["layout"], (0, 1, 2))
+            self.assertEqual(len(p["fields"]), 6)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fit_path = os.path.join(tmp, "ride_test.fit")
+            # Minimal valid 14-byte ANT+ FIT header: size=14, proto=0x20 (2.0), profile=2132 (21.32), data_size=128, sig='.FIT', crc=0
+            hdr = struct.pack("<BBHI4sH", 14, 0x20, 2132, 128, b".FIT", 0)
+            with open(fit_path, "wb") as f:
+                f.write(hdr + b"\x00" * 128)
+            info = esperdu_manager.inspect_fit_file(fit_path)
+            self.assertTrue(info["valid_fit"])
+            self.assertEqual(info["protocol_version"], "2.0")
+            self.assertEqual(info["profile_version"], "21.32")
+            self.assertEqual(info["data_size"], 128)
 
 
 if __name__ == "__main__":

@@ -32,6 +32,15 @@ struct DeviceConfig {
     char ice_phone[24] = "+33 6 00 00 00 00";
     char ice_blood[8] = "O+";
     char ice_notes[48] = "Aucune allergie";
+
+    // Ride Profiles, Alerts, Navigation & FIT Export
+    uint8_t activityProfile = 0;          // 0=Enduro, 1=XC, 2=Gravel, 3=Road
+    uint16_t autoLapM = 0;                // 0 = disabled, >0 = auto-lap distance (m)
+    uint16_t drinkIntervalMin = 20;       // Hydration reminder interval (min, 0 = off)
+    uint16_t eatIntervalMin = 45;         // Nutrition reminder interval (min, 0 = off)
+    bool trackUpMode = false;             // Map orientation: false = North-Up, true = Track-Up
+    float altimeterCalibOffsetM = 0.0f;   // Manual barometric altimeter offset (m)
+    bool fitExportEnabled = true;         // Record native Garmin .fit alongside GPX
 };
 
 class ConfigManager {

@@ -4,11 +4,23 @@
 #include "ui_theme.h"
 #include "../core/telemetry.h"
 #include "../core/config_manager.h"
+#include "../core/lap_manager.h"
+#include "../core/ride_history.h"
+#include "../core/buzzer.h"
 #include "../drivers/display_driver.h"
 #include "../drivers/touch_driver.h"
 #include "../drivers/imu_rtc_driver.h"
 #include "../safety/crash_alert.h"
+#include "../navigation/climb_pro.h"
+#include "../navigation/waypoints.h"
+#include "../navigation/race_ghost.h"
+#include "../navigation/back_to_start.h"
+#include "../storage/gpx_parser.h"
 #include "../storage/gpx_recorder.h"
+#include "../storage/fit_writer.h"
+#include "../storage/cloud_sync.h"
+#include "../storage/wifi_sync.h"
+#include "../storage/sd_manager.h"
 #include "../storage/map_tiles.h"
 
 namespace esperdu::ui {
@@ -40,7 +52,177 @@ static void onGestureEvent(lv_event_t* /*e*/) {
         g_ui.prevScreen();
     }
 }
+
+static void onHistoryLoadTrack(const RideHistoryEntry& entry) {
+    if (entry.gpxPath[0] != '\0' && g_gpx_track.loadFromSd(entry.gpxPath)) {
+        g_climb_pro.analyze(g_gpx_track);
+        g_waypoints.loadFromGpxFile(entry.gpxPath);
+        g_buzzer.play(SoundPattern::GPS_FIX);
+        g_ui.switchScreen(ActiveScreen::MAP);
+    }
+}
+
+static void onHistoryStartGhost(const RideHistoryEntry& entry) {
+    if (entry.gpxPath[0] != '\0' && g_gpx_track.loadFromSd(entry.gpxPath)) {
+        g_climb_pro.analyze(g_gpx_track);
+        g_waypoints.loadFromGpxFile(entry.gpxPath);
+    }
+    if (entry.avgSpeedKmh >= 3.0f) {
+        g_race_ghost.setReferenceSpeedKmh(entry.avgSpeedKmh);
+    }
+    g_race_ghost.startSegment();
+    g_buzzer.play(SoundPattern::REC_START);
+    g_ui.switchScreen(ActiveScreen::MAP);
+}
+
+static void onRequestRideEnd() {
+    g_ui.openRideEndSummary();
+}
 #endif
+
+// Thread-safe shared state for non-blocking post-ride Cloud Sync (Core 0 -> LVGL Core 1)
+struct AsyncSyncState {
+    bool running = false;
+    bool dirty = false;
+    bool completed_rescan = false;
+    RideSyncUiState ui_state = RideSyncUiState::IDLE;
+    uint8_t progress_pct = 0;
+    char detail[96] = "";
+};
+
+static portMUX_TYPE s_sync_mux = portMUX_INITIALIZER_UNLOCKED;
+static AsyncSyncState s_sync_state{};
+
+static void cloudSyncProgressCb(uint8_t pct, const char* statusText, void* /*ctx*/) {
+    portENTER_CRITICAL(&s_sync_mux);
+    s_sync_state.progress_pct = pct;
+    s_sync_state.ui_state = (pct < 20) ? RideSyncUiState::CONNECTING_WIFI : RideSyncUiState::UPLOADING;
+    if (statusText) {
+        strlcpy(s_sync_state.detail, statusText, sizeof(s_sync_state.detail));
+    }
+    s_sync_state.dirty = true;
+    portEXIT_CRITICAL(&s_sync_mux);
+}
+
+static void cloudSyncTask(void* /*param*/) {
+    const CloudSyncBatchResult res = g_cloud_sync.syncPendingRides(cloudSyncProgressCb, nullptr);
+
+    portENTER_CRITICAL(&s_sync_mux);
+    if (res.wifiOk && res.failedCount == 0) {
+        s_sync_state.ui_state = RideSyncUiState::DONE;
+        s_sync_state.progress_pct = 100;
+    } else if (!res.wifiOk) {
+        s_sync_state.ui_state = RideSyncUiState::ERROR;
+        s_sync_state.progress_pct = 0;
+    } else {
+        s_sync_state.ui_state = (res.uploadedCount > 0) ? RideSyncUiState::DONE : RideSyncUiState::ERROR;
+        s_sync_state.progress_pct = 100;
+    }
+    strlcpy(s_sync_state.detail, res.message, sizeof(s_sync_state.detail));
+    s_sync_state.running = false;
+    s_sync_state.dirty = true;
+    s_sync_state.completed_rescan = true;
+    portEXIT_CRITICAL(&s_sync_mux);
+
+    vTaskDelete(nullptr);
+}
+
+static void onRideResume() {
+    g_recorder.resume();
+    if (g_fit_writer.isOpen() && g_fit_writer.isPaused()) {
+        const auto snap = g_telemetry.getSnapshot();
+        const uint32_t fitTs = dateTimeToFitTimestamp(
+            snap.year, snap.month, snap.day, snap.hour, snap.minute, snap.second);
+        g_fit_writer.resume(fitTs);
+    }
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onRideSave() {
+    const auto snap = g_telemetry.getSnapshot();
+    const uint16_t avgHr = g_recorder.sessionAvgHr();
+    const uint16_t maxHr = g_recorder.sessionMaxHr();
+    const bool hadFit = g_fit_writer.isOpen();
+    if (hadFit) {
+        g_recorder.setFitPath(g_fit_writer.currentPath());
+    }
+
+    const bool gpxSaved = g_recorder.stopAndClose();
+    bool fitSaved = false;
+    if (hadFit) {
+        const uint32_t fitTs = dateTimeToFitTimestamp(
+            snap.year, snap.month, snap.day, snap.hour, snap.minute, snap.second);
+        fitSaved = g_fit_writer.finish(fitTs);
+    }
+
+    g_lap_manager.reset();
+    g_back_to_start.reset();
+    g_ride_history.scan();
+    g_buzzer.play(SoundPattern::REC_STOP);
+
+    g_ui.rideEnd().showSavedSummary(snap, gpxSaved, fitSaved, avgHr, maxHr);
+}
+
+static void onRideDiscard() {
+    g_recorder.discardAndDelete();
+    g_fit_writer.discardAndDelete();
+    g_lap_manager.reset();
+    g_back_to_start.reset();
+    g_ride_history.scan();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onCloudSync() {
+    if (!g_cloud_sync.isConfigured()) {
+        g_ui.rideEnd().setSyncState(RideSyncUiState::QUEUED, 0,
+                                    "Configure Wi-Fi/Cloud sur esperdu.local");
+        g_buzzer.play(SoundPattern::CLICK);
+        return;
+    }
+
+    bool already_running = false;
+    portENTER_CRITICAL(&s_sync_mux);
+    if (s_sync_state.running) {
+        already_running = true;
+    } else {
+        s_sync_state.running = true;
+        s_sync_state.dirty = true;
+        s_sync_state.completed_rescan = false;
+        s_sync_state.ui_state = RideSyncUiState::CONNECTING_WIFI;
+        s_sync_state.progress_pct = 5;
+        strlcpy(s_sync_state.detail, "Connexion Wi-Fi...", sizeof(s_sync_state.detail));
+    }
+    portEXIT_CRITICAL(&s_sync_mux);
+
+    if (already_running) return;
+
+    g_buzzer.play(SoundPattern::CLICK);
+    const BaseType_t ok = xTaskCreatePinnedToCore(
+        cloudSyncTask, "esperdu_sync", 8192, nullptr, 1, nullptr, 0);
+    if (ok != pdPASS) {
+        portENTER_CRITICAL(&s_sync_mux);
+        s_sync_state.running = false;
+        s_sync_state.ui_state = RideSyncUiState::ERROR;
+        s_sync_state.progress_pct = 0;
+        strlcpy(s_sync_state.detail, "Erreur demarrage tache sync", sizeof(s_sync_state.detail));
+        s_sync_state.dirty = true;
+        portEXIT_CRITICAL(&s_sync_mux);
+    }
+}
+
+static void onLocalPortal() {
+    if (!g_wifi_sync.isRunning()) {
+        g_wifi_sync.start();
+    }
+    g_ui.rideEnd().setSyncState(RideSyncUiState::DONE, 100,
+                                "Portail http://esperdu.local actif");
+    g_buzzer.play(SoundPattern::GPS_FIX);
+}
+
+static void onSyncLater() {
+    g_ui.rideEnd().hideSummary();
+    g_buzzer.play(SoundPattern::CLICK);
+}
 
 void UiManager::initLvglDrivers() {
     lv_init();
@@ -80,23 +262,47 @@ bool UiManager::init() {
     screens_[3] = scr_kiroule_.create();
     screens_[4] = scr_custom_.create();
     screens_[5] = scr_settings_.create();
+    screens_[6] = scr_history_.create();
 
-    for (int i = 0; i < 6; ++i) {
+    scr_history_.setCallbacks(onHistoryLoadTrack, onHistoryStartGhost);
+    scr_settings_.setOnRequestRideEnd(onRequestRideEnd);
+
+    for (uint8_t i = 0; i < kScreenCount; ++i) {
         lv_obj_add_event_cb(screens_[i], onGestureEvent, LV_EVENT_GESTURE, nullptr);
     }
     current_ = ActiveScreen::MAP;
     lv_scr_load(screens_[0]);
 #endif
 
+    scr_ride_end_.setCallbacks(onRideResume, onRideSave, onRideDiscard);
+    scr_ride_end_.setSyncCallbacks(onCloudSync, onLocalPortal, onSyncLater);
+    g_overlay_alerts.init(lv_layer_top());
+
     Serial.println("[UI] LVGL 8.3 AMOLED interface ready");
     return true;
+}
+
+void UiManager::openRideEndSummary() {
+    const auto snap = g_telemetry.getSnapshot();
+    if (g_recorder.isRecording()) {
+        g_recorder.pause();
+    }
+    if (g_fit_writer.isOpen() && !g_fit_writer.isPaused()) {
+        const uint32_t fitTs = dateTimeToFitTimestamp(
+            snap.year, snap.month, snap.day, snap.hour, snap.minute, snap.second);
+        g_fit_writer.pause(fitTs);
+    }
+    scr_ride_end_.showPauseMenu(snap);
 }
 
 void UiManager::switchScreen(ActiveScreen target) {
 #if !defined(DISPLAY_IS_ROUND) || !DISPLAY_IS_ROUND
     const uint8_t idx = static_cast<uint8_t>(target);
-    if (idx < 6 && screens_[idx]) {
+    if (idx < kScreenCount && screens_[idx]) {
         current_ = target;
+        if (target == ActiveScreen::HISTORY) {
+            scr_history_.refresh();
+        }
         lv_scr_load_anim(screens_[idx], LV_SCR_LOAD_ANIM_FADE_ON, 120, 0, false);
     }
 #else
@@ -128,7 +334,7 @@ void UiManager::nextScreen() {
         switchScreen(ActiveScreen::SETTINGS);
         return;
     }
-    uint8_t idx = (static_cast<uint8_t>(current_) + 1) % 6;
+    uint8_t idx = (static_cast<uint8_t>(current_) + 1) % kScreenCount;
     if (idx == static_cast<uint8_t>(ActiveScreen::CUSTOM) && n_custom == 0) idx = static_cast<uint8_t>(ActiveScreen::SETTINGS);
     switchScreen(static_cast<ActiveScreen>(idx));
 #endif
@@ -158,7 +364,7 @@ void UiManager::prevScreen() {
         switchScreen(ActiveScreen::KIROULE);
         return;
     }
-    uint8_t idx = (static_cast<uint8_t>(current_) + 5) % 6;
+    uint8_t idx = (static_cast<uint8_t>(current_) + kScreenCount - 1) % kScreenCount;
     if (idx == static_cast<uint8_t>(ActiveScreen::CUSTOM) && n_custom == 0) idx = static_cast<uint8_t>(ActiveScreen::KIROULE);
     switchScreen(static_cast<ActiveScreen>(idx));
 #endif
@@ -306,6 +512,42 @@ void UiManager::update() {
     const auto snap = g_telemetry.getSnapshot();
     updateCrashOverlay(snap);
     power_overlay_.update(snap);
+    g_overlay_alerts.update();
+
+    // Deliver asynchronous Cloud Sync progress safely on LVGL thread
+    {
+        bool dirty = false;
+        bool rescan = false;
+        RideSyncUiState st = RideSyncUiState::IDLE;
+        uint8_t pct = 0;
+        char detail[96] = "";
+
+        portENTER_CRITICAL(&s_sync_mux);
+        if (s_sync_state.dirty) {
+            dirty = true;
+            rescan = s_sync_state.completed_rescan;
+            st = s_sync_state.ui_state;
+            pct = s_sync_state.progress_pct;
+            strlcpy(detail, s_sync_state.detail, sizeof(detail));
+            s_sync_state.dirty = false;
+            s_sync_state.completed_rescan = false;
+        }
+        portEXIT_CRITICAL(&s_sync_mux);
+
+        if (dirty) {
+            scr_ride_end_.setSyncState(st, pct, detail);
+        }
+        if (rescan) {
+            g_ride_history.scan();
+#if !defined(DISPLAY_IS_ROUND) || !DISPLAY_IS_ROUND
+            if (current_ == ActiveScreen::HISTORY) {
+                scr_history_.refresh();
+            }
+#endif
+        }
+    }
+
+    scr_ride_end_.update(snap);
 
 #if defined(DISPLAY_IS_ROUND) && DISPLAY_IS_ROUND
     scr_round_.update(snap);
@@ -317,6 +559,7 @@ void UiManager::update() {
         case ActiveScreen::KIROULE:   scr_kiroule_.update(snap); break;
         case ActiveScreen::CUSTOM:    scr_custom_.update(snap); break;
         case ActiveScreen::SETTINGS:  scr_settings_.update(snap); break;
+        case ActiveScreen::HISTORY:   scr_history_.update(snap); break;
     }
 #endif
 }

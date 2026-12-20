@@ -9,7 +9,7 @@
 [![4 Boîtiers 3D](https://img.shields.io/badge/3D%20FDM-4%20Variantes%20%C2%B7%200%25%20Support-F97316?style=for-the-badge)](stl_fdm/PRINT_GUIDE.md)
 [![License: MIT](https://img.shields.io/badge/Licence-MIT-22C55E?style=for-the-badge)](LICENSE)
 
-**4 boîtiers étanches PETG + TPU · 1 OS unifié (`ESPerdu OS v1.0.0-rc1`) · ~102 à 175 € TTC pièces UE · Zéro abonnement**
+**4 boîtiers étanches PETG + TPU · 1 OS unifié (`ESPerdu OS v1.1.0`) · ~102 à 175 € TTC pièces UE · Zéro abonnement**
 
 [Site vitrine & Simulateurs](https://rcztracker.duckdns.org/esperdu/index.html) · [Web Flasher 1-Clic](https://rcztracker.duckdns.org/esperdu/install.html) · [Guide d'impression 3D](stl_fdm/PRINT_GUIDE.md) · [Documentation](docs/ARCHITECTURE.md)
 
@@ -92,14 +92,15 @@ Un seul socle logiciel, **quatre formats de boîtiers** adaptés à chaque prati
   </tr>
 </table>
 
-### Fonctionnalités Clés (`ESPerdu OS v1.0.0-rc1`)
+### Fonctionnalités Clés (`ESPerdu OS v1.1.0`)
 
-* **Cartographie AMOLED & Guidage TBT** : tuiles hors-ligne RGB565 avec cache LRU 12 tuiles en PSRAM, import GPX (Trailforks / Komoot / Strava), **guidage Turn-by-Turn + double-bip** et enregistrement GPX 1.1 complet.
-* **Écosystème Capteurs & VTTAE** : ceinture cardio BLE (`0x180D`), puissance BLE (`0x1818`), cadence/vitesse (`CSC`), et providers **Specialized Turbo, Shimano STEPS/EP8, Giant SyncDrive & pont ANT+ LEV**.
-* **Sécurité & Chute 3 Niveaux + Fiche ICE** : sensibilité réglable (`XC 4.5G` / `Trail 5.5G` / `Enduro 6.5G`), filtre anti-faux-positifs sur les sauts (vérification immobilité 5 s), compte à rebours 30 s annulable, puis alerte **SOS ESP-NOW + LoRa 868** et affichage plein écran de la **Fiche médicale ICE**.
-* **Fonctions Spéciales VTT** : **Détecteur de Sauts** (*Air-Time* & distance estimée via IMU `QMI8658`), indice de rugosité du sentier (*Grit RMS*), **Auto-Pause** (`< 1,5 km/h`) et **Rain-Lock** pluie/gants.
-* **Sorties en Groupe (`Kiroule`) & `Race Ghost`** : suivi des copains sans réseau mobile via **ESP-NOW + LoRa 868** (*Parking Join 10 s*) et mode **Race Ghost** avec delta chrono en temps réel.
-* **Garage Multi-Vélos (6 vélos) & Portail `http://esperdu.local`** : mémo pressions fourche/amorto/pneus, odomètre et alertes entretien (chaîne 1500 km, fourche 50 h), transfert GPX/cartes et mises à jour **OTA Wi-Fi** via QR Code scannable sur l'écran.
+* **Cartographie AMOLED, Track-Up & Guidage TBT** : tuiles hors-ligne RGB565 (cache LRU 12 tuiles PSRAM), mode **Track-Up (Cap en haut) & Pan tactile**, **Waypoints / POI `<wpt>`** (Eau, Sommet, Abri, Danger), **Back-to-Start / TracBack & vecteur retour hors-trace**, guidage Turn-by-Turn + double-bip.
+* **ClimbPro Embarqué** : détection automatique des côtes sur le GPX chargé avec profil de pente AMOLED coloré (vert/jaune/orange/rouge), distance, D+ et pente moyenne restante.
+* **Écosystème Capteurs BLE & VTTAE** : cardio BLE (`0x180D`), puissance (`0x1818`), cadence/vitesse (`CSC` avec **circonférence roue** par vélo), **Radar arrière BLE** (Varia / barre latérale véhicules), **Transmissions Shimano Di2 & SRAM AXS** (braquet temps réel), **Notifications Smartphone BLE** (Appels/SMS/Apps), et moteurs VAE (**Specialized Turbo, Shimano STEPS/EP8, Giant SyncDrive & ANT+ LEV**).
+* **Entraînement, Profils & Historique** : **Profils d'activité**, **Tours / Laps** (manuel & Auto-Lap), **Rappels Nutrition/Hydratation & Zones**, **Calibration altimètre barométrique** manuelle, **Menu Fin de sortie** (Reprendre / Sauvegarder / Supprimer + bilan) et **Historique des sorties** sur SD.
+* **Sécurité, Chute 3 Niveaux + ICE & Alarme Antivol** : détection de chute réglable (`XC 4.5G` / `Trail 5.5G` / `Enduro 6.5G`) avec filtre anti-faux-positifs sauts, compte à rebours 30 s, **SOS ESP-NOW + LoRa 868**, **Fiche médicale ICE**, et **Alarme Antivol IMU (Pause café)** avec désarmement appui long.
+* **Export Natif `.fit` v2.0, Cloud Sync & Écrans Perso (28 métriques)** : enregistrement binaire **ANT+ FIT v2.0** (`/rides/`), synchronisation Wi-Fi (**Strava, Intervals.icu, Webhook**), **Import GPX par URL** et 3 pages d'écrans personnalisés configurables en Wi-Fi (`http://esperdu.local`) ou en USB-C (`ESPerdu Manager`).
+* **Fonctions Spéciales VTT & Sorties en Groupe (`Kiroule`)** : **Détecteur de Sauts** (*Air-Time* via `QMI8658`), *Grit RMS*, **Auto-Pause**, **Rain-Lock**, suivi de groupe **ESP-NOW + LoRa 868**, **Race Ghost** et **Garage Multi-Vélos (6 vélos)** avec suivi entretien & **OTA Wi-Fi**.
 
 ---
 
@@ -129,7 +130,7 @@ Toutes les pièces sont disponibles en **STL prêts à trancher** ([`stl_fdm/`](
 ## Installation Simplifiée (1-Clic, Zéro Code)
 
 1. **Web Flasher navigateur (Recommandé)** : ouvrez **[https://rcztracker.duckdns.org/esperdu/install.html](https://rcztracker.duckdns.org/esperdu/install.html)** dans Chrome ou Edge, branchez la carte Waveshare en USB-C, choisissez votre variante (ou *Mode Démo carte nue*) et cliquez sur **Installer**.
-2. **Application Desktop PC & Mac (`ESPerdu Manager`)** : flash USB-C & MAJ en ligne, scan I2C, Garage Vélos, Fiche ICE, validation GPX et préparation MicroSD :
+2. **Application Desktop PC & Mac (`ESPerdu Manager`)** : flash USB-C & MAJ en ligne, scan I2C, Garage Vélos, **Écrans Perso USB (28 métriques)**, Fiche ICE, **Import GPX par URL**, inspection `.fit` / `/rides/` et préparation MicroSD :
    * Windows : double-cliquer sur [`desktop/launch_windows.bat`](desktop/launch_windows.bat) (ou compiler l'`.exe` via `python desktop/build_app.py`)
    * macOS : double-cliquer sur [`desktop/launch_macos.command`](desktop/launch_macos.command)
 3. **Script CLI interactif** : `.\install.ps1` (Windows) ou `./install.sh` (Linux/macOS).

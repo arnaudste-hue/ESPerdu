@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "ebike_provider.h"
+#include "radar_provider.h"
+#include "drivetrain_provider.h"
+#include "phone_notify.h"
 
 namespace esperdu {
 

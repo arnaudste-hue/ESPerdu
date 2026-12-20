@@ -36,7 +36,7 @@ bool ConfigManager::load() {
 }
 
 bool ConfigManager::save() {
-    char buf[1024];
+    char buf[1536];
     toJson(buf, sizeof(buf));
 
     bool ok = false;
@@ -105,6 +105,14 @@ bool ConfigManager::fromJson(const char* json_str) {
     if (doc["ice_notes"].is<const char*>()) {
         strlcpy(cfg_.ice_notes, doc["ice_notes"], sizeof(cfg_.ice_notes));
     }
+    cfg_.activityProfile = doc["activityProfile"] | cfg_.activityProfile;
+    if (cfg_.activityProfile > 3) cfg_.activityProfile = 0;
+    cfg_.autoLapM = doc["autoLapM"] | cfg_.autoLapM;
+    cfg_.drinkIntervalMin = doc["drinkIntervalMin"] | cfg_.drinkIntervalMin;
+    cfg_.eatIntervalMin = doc["eatIntervalMin"] | cfg_.eatIntervalMin;
+    cfg_.trackUpMode = doc["trackUpMode"] | cfg_.trackUpMode;
+    cfg_.altimeterCalibOffsetM = doc["altimeterCalibOffsetM"] | cfg_.altimeterCalibOffsetM;
+    cfg_.fitExportEnabled = doc["fitExportEnabled"] | cfg_.fitExportEnabled;
     return true;
 }
 
@@ -133,6 +141,13 @@ void ConfigManager::toJson(char* out_buf, size_t out_len) const {
     doc["ice_phone"] = cfg_.ice_phone;
     doc["ice_blood"] = cfg_.ice_blood;
     doc["ice_notes"] = cfg_.ice_notes;
+    doc["activityProfile"] = cfg_.activityProfile;
+    doc["autoLapM"] = cfg_.autoLapM;
+    doc["drinkIntervalMin"] = cfg_.drinkIntervalMin;
+    doc["eatIntervalMin"] = cfg_.eatIntervalMin;
+    doc["trackUpMode"] = cfg_.trackUpMode;
+    doc["altimeterCalibOffsetM"] = cfg_.altimeterCalibOffsetM;
+    doc["fitExportEnabled"] = cfg_.fitExportEnabled;
     serializeJsonPretty(doc, out_buf, out_len);
 }
 

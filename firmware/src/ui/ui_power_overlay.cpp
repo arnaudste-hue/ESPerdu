@@ -6,6 +6,7 @@
 #include "../core/buzzer.h"
 #include "../core/power_manager.h"
 #include "../storage/gpx_recorder.h"
+#include "../storage/fit_writer.h"
 
 namespace esperdu::ui {
 
@@ -157,9 +158,18 @@ void PowerOverlay::showCritical(const TelemetrySnapshot& snap) {
         gpx_saved_on_crit_ = false;
         g_buzzer.play(SoundPattern::CRASH_ALARM);
 
-        // Protect active ride GPX immediately before battery cuts off!
+        // Protect active ride GPX & FIT immediately before battery cuts off!
+        if (g_fit_writer.isOpen()) {
+            g_recorder.setFitPath(g_fit_writer.currentPath());
+        }
         if (g_recorder.isActive()) {
             g_recorder.stopAndClose();
+            gpx_saved_on_crit_ = true;
+        }
+        if (g_fit_writer.isOpen()) {
+            const uint32_t fit_ts = dateTimeToFitTimestamp(
+                snap.year, snap.month, snap.day, snap.hour, snap.minute, snap.second);
+            g_fit_writer.finish(fit_ts);
             gpx_saved_on_crit_ = true;
         }
 

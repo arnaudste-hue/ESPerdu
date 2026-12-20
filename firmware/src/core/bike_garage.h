@@ -11,7 +11,8 @@ constexpr size_t kMaxBikes = 6;
 struct BikeProfile {
     char name[24] = "VTT Enduro";
     bool is_ebike = false;
-    uint16_t wheel_circ_mm = 2300;     // 29"=2300, 27.5"=2180, Mullet=2240
+    uint16_t wheel_circ_mm = 2288;     // 29"=2300, 27.5"=2180, Mullet=2240 (legacy alias)
+    uint16_t wheelCircumferenceMm = 2288; // CSC wheel sensor calibration circumference (mm)
     uint16_t battery_wh = 0;           // 0 for acoustic bike, e.g. 630/720 Wh for e-MTB
     char ebike_proto[16] = "auto";     // "auto", "shimano", "specialized", "giant", "ant_lev", "none"
     uint16_t fork_psi = 95;            // Suspension memo (PSI)

@@ -40,6 +40,17 @@ static NimBLEAdvertisedDevice* s_ebike_candidate = nullptr;
 static IEBikeProvider* s_active_ebike_provider = nullptr;
 static volatile bool s_ebike_connect_pending = false;
 
+static NimBLEClient* s_radar_client = nullptr;
+static NimBLEAdvertisedDevice* s_radar_candidate = nullptr;
+static volatile bool s_radar_connect_pending = false;
+
+static NimBLEClient* s_dt_client = nullptr;
+static NimBLEAdvertisedDevice* s_dt_candidate = nullptr;
+static DrivetrainBrand s_dt_candidate_brand = DrivetrainBrand::NONE;
+static volatile bool s_dt_connect_pending = false;
+
+static NimBLEServer* s_notify_server = nullptr;
+
 static void onHrNotify(NimBLERemoteCharacteristic* /*chr*/, uint8_t* data, size_t len, bool /*isNotify*/) {
     const uint16_t bpm = parseHeartRateMeasurement(data, len);
     if (bpm == 0 || g_demo.isEnabled()) return;
@@ -94,6 +105,41 @@ public:
                 }
             }
         }
+        if (!s_radar_connect_pending && (!s_radar_client || !s_radar_client->isConnected())) {
+            if (dev->isAdvertisingService(NimBLEUUID(RadarProvider::kVariaServiceUuid)) ||
+                dev->isAdvertisingService(NimBLEUUID(RadarProvider::kServiceUuid))) {
+                Serial.printf("[BLE] Found Rear Radar: %s\n", dev->getName().c_str());
+                if (s_radar_candidate) delete s_radar_candidate;
+                s_radar_candidate = new NimBLEAdvertisedDevice(*dev);
+                s_radar_connect_pending = true;
+            }
+        }
+        if (!s_dt_connect_pending && (!s_dt_client || !s_dt_client->isConnected())) {
+            DrivetrainBrand foundBrand = DrivetrainBrand::NONE;
+            if (dev->isAdvertisingService(NimBLEUUID(DrivetrainProvider::kSramAxsServiceUuid))) {
+                foundBrand = DrivetrainBrand::SRAM_AXS;
+            } else if (dev->isAdvertisingService(NimBLEUUID(DrivetrainProvider::kDi2ServiceUuid))) {
+                foundBrand = DrivetrainBrand::SHIMANO_DI2;
+            } else {
+                const int svcCount = dev->getServiceUUIDCount();
+                for (int i = 0; i < svcCount; ++i) {
+                    const DrivetrainBrand b = DrivetrainProvider::matchServiceUuid(
+                        dev->getServiceUUID(i).toString().c_str());
+                    if (b != DrivetrainBrand::NONE) {
+                        foundBrand = b;
+                        break;
+                    }
+                }
+            }
+            if (foundBrand != DrivetrainBrand::NONE) {
+                Serial.printf("[BLE] Found Drivetrain (%s): %s\n",
+                              drivetrainBrandToString(foundBrand), dev->getName().c_str());
+                if (s_dt_candidate) delete s_dt_candidate;
+                s_dt_candidate = new NimBLEAdvertisedDevice(*dev);
+                s_dt_candidate_brand = foundBrand;
+                s_dt_connect_pending = true;
+            }
+        }
     }
 
 private:
@@ -121,8 +167,19 @@ bool BleManager::init() {
     scan->setWindow(15);
     scan->setActiveScan(true);
 
+    g_phone_notify.init();
+    s_notify_server = NimBLEDevice::createServer();
+    if (s_notify_server && g_phone_notify.attachGattService(s_notify_server)) {
+        NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+        if (adv) {
+            adv->addServiceUUID(PhoneNotifyManager::kNusServiceUuid);
+            adv->setScanResponse(true);
+            adv->start();
+        }
+    }
+
     initialized_ = true;
-    Serial.println("[BLE] NimBLE Central ready (HR 0x180D + Modular E-Bike)");
+    Serial.println("[BLE] NimBLE Central+GATT ready (HR, E-Bike, Radar, Di2/AXS, PhoneNotify)");
     return true;
 }
 
@@ -140,6 +197,10 @@ void BleManager::startScan(uint32_t duration_s) {
 void BleManager::disconnectAll() {
     if (s_hr_client && s_hr_client->isConnected()) s_hr_client->disconnect();
     if (s_ebike_client && s_ebike_client->isConnected()) s_ebike_client->disconnect();
+    if (s_radar_client && s_radar_client->isConnected()) s_radar_client->disconnect();
+    if (s_dt_client && s_dt_client->isConnected()) s_dt_client->disconnect();
+    g_radar.setConnected(false);
+    g_drivetrain.setConnected(false);
 }
 
 void BleManager::update() {
@@ -198,6 +259,37 @@ void BleManager::update() {
         s_ebike_candidate = nullptr;
     }
 
+    // Connect pending Rear Radar (Garmin Varia / Magene L508 / Bryton Gardia)
+    if (s_radar_connect_pending && s_radar_candidate) {
+        s_radar_connect_pending = false;
+        if (scan->isScanning()) scan->stop();
+
+        if (!s_radar_client) s_radar_client = NimBLEDevice::createClient();
+        if (s_radar_client->connect(s_radar_candidate)) {
+            std::string dev_name = s_radar_candidate->getName();
+            g_radar.attachToClient(s_radar_client, dev_name.empty() ? "Rear Radar" : dev_name.c_str());
+        }
+        delete s_radar_candidate;
+        s_radar_candidate = nullptr;
+    }
+
+    // Connect pending Electronic Drivetrain (SRAM AXS / Shimano Di2)
+    if (s_dt_connect_pending && s_dt_candidate) {
+        s_dt_connect_pending = false;
+        if (scan->isScanning()) scan->stop();
+
+        if (!s_dt_client) s_dt_client = NimBLEDevice::createClient();
+        if (s_dt_client->connect(s_dt_candidate)) {
+            std::string dev_name = s_dt_candidate->getName();
+            g_drivetrain.attachToClient(
+                s_dt_client,
+                s_dt_candidate_brand,
+                dev_name.empty() ? drivetrainBrandToString(s_dt_candidate_brand) : dev_name.c_str());
+        }
+        delete s_dt_candidate;
+        s_dt_candidate = nullptr;
+    }
+
     // Reflect disconnects cleanly
     if (s_hr_client && !s_hr_client->isConnected()) {
         g_telemetry.update([](TelemetrySnapshot& t) {
@@ -215,9 +307,19 @@ void BleManager::update() {
             }
         });
     }
+    if (s_radar_client && !s_radar_client->isConnected() && g_radar.isConnected()) {
+        g_radar.setConnected(false);
+    }
+    if (s_dt_client && !s_dt_client->isConnected() && g_drivetrain.isConnected()) {
+        g_drivetrain.setConnected(false);
+    }
 
-    // Periodic background scan every 25s if either sensor is missing
+    // Periodic housekeeping for radar target staleness & phone notification auto-expiration
     const uint32_t now = millis();
+    g_radar.update(now);
+    g_phone_notify.update(now);
+
+    // Periodic background scan every 25s if primary sensors are missing
     const bool need_hr = (!s_hr_client || !s_hr_client->isConnected());
     if (need_hr && !scanning_ && (now - last_scan_ms_ >= 25000)) {
         startScan(5);

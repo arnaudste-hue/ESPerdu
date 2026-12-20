@@ -41,6 +41,10 @@ enum class DataFieldId : uint8_t {
     BEST_JUMP,
     TRAIL_GRIT,
     GHOST_DELTA,
+    LAP_TIME,
+    LAP_DIST,
+    GEAR_RATIO,
+    CLIMB_REM,
     COUNT
 };
 

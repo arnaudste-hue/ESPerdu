@@ -182,6 +182,25 @@ struct TelemetrySnapshot {
     uint8_t lora_peer_count = 0;
     bool lora_sos_active = false;
     LoRaPeer lora_peers[MAX_LORA_PEERS] = {};
+
+    // --- Laps ---
+    uint16_t lap_number = 0;
+    float lap_dist_m = 0.0f;
+    uint32_t lap_duration_s = 0;
+
+    // --- BLE Radar & Electronic Drivetrain ---
+    bool radar_connected = false;
+    uint8_t radar_vehicles = 0;
+    uint8_t radar_threat = 0;
+    bool drivetrain_connected = false;
+    char gear_ratio[12] = "--";
+    uint8_t drivetrain_batt_pct = 0;
+
+    // --- ClimbPro & Activity Profile ---
+    bool climb_active = false;
+    float climb_rem_dist_m = 0.0f;
+    float climb_rem_gain_m = 0.0f;
+    uint8_t activity_profile = 0;
 };
 
 // Pure math helpers (unit-testable on host & target)

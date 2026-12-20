@@ -10,6 +10,7 @@
 #include "ota_updater.h"
 #include "gpx_parser.h"
 #include "map_tiles.h"
+#include "cloud_sync.h"
 #include "../core/telemetry.h"
 #include "../core/config_manager.h"
 #include "../core/bike_garage.h"
@@ -92,6 +93,15 @@ pre{background:#080a0c;padding:10px;border-radius:8px;overflow:auto;font-size:.7
       <div><label>Alerte Chute</label><select id="c_cdet"><option value="1">Activée</option><option value="0">Désactivée</option></select></div>
       <div><label>Auto-Pause (&lt;1.5 km/h)</label><select id="c_ap"><option value="1">Activée</option><option value="0">Désactivée</option></select></div>
       <div><label>Détecteur Sauts (Air-Time)</label><select id="c_jmp"><option value="1">Activé</option><option value="0">Désactivé</option></select></div>
+      <div><label>Profil d'activité</label>
+        <select id="c_prof"><option value="0">Enduro</option><option value="1">XC</option><option value="2">Gravel</option><option value="3">Route</option></select>
+      </div>
+      <div><label>Auto-Lap (m · 0=Off)</label><input id="c_alap" type="number" min="0" step="100"></div>
+      <div><label>Rappel Boire (min · 0=Off)</label><input id="c_drink" type="number" min="0"></div>
+      <div><label>Rappel Manger (min · 0=Off)</label><input id="c_eat" type="number" min="0"></div>
+      <div><label>Orientation Carte</label><select id="c_trkup"><option value="0">Nord en haut</option><option value="1">Cap en haut (Track-Up)</option></select></div>
+      <div><label>Export natif .FIT</label><select id="c_fit"><option value="1">Activé (.fit + .gpx)</option><option value="0">Désactivé</option></select></div>
+      <div><label>Offset Altimètre (m)</label><input id="c_altcal" type="number" step="0.5"></div>
     </div>
     <h2 style="margin-top:12px;color:#ff3b30">Fiche Médicale d'Urgence (ICE)</h2>
     <div class="grid">
@@ -123,7 +133,35 @@ pre{background:#080a0c;padding:10px;border-radius:8px;overflow:auto;font-size:.7
     <input type="file" id="gpxMulti" accept=".gpx" multiple style="display:none" onchange="uploadGpxList(this.files)">
     <div id="gpxMsg" style="font-size:.84rem;color:#00e5ff"></div>
   </div>
+  <div class="card">
+    <h2>Importer un GPX depuis une URL (Komoot / VisuGPX / lien direct)</h2>
+    <div class="grid">
+      <div><label>URL directe .gpx</label><input id="gpxUrl" placeholder="https://.../trace.gpx"></div>
+      <div><label>Nom fichier (optionnel)</label><input id="gpxUrlName" placeholder="ballon_alsace.gpx"></div>
+    </div>
+    <button class="btn" onclick="importGpxUrl()">Télécharger vers /gpx</button>
+    <div id="gpxUrlMsg" style="margin-top:6px;font-size:.84rem;color:#00e5ff"></div>
+  </div>
+  <div class="card">
+    <h2>Cloud Sync (Strava / Intervals.icu / Webhook)</h2>
+    <div class="grid">
+      <div><label>Wi-Fi Maison (SSID)</label><input id="cs_ssid" placeholder="MaBoxWiFi"></div>
+      <div><label>Mot de passe Wi-Fi</label><input id="cs_pass" type="password"></div>
+      <div><label>Service Cloud</label>
+        <select id="cs_prov" onchange="onCloudProvChange()"><option value="0">Strava API v3</option><option value="1">Intervals.icu</option><option value="2">Webhook personnalisé</option></select>
+      </div>
+      <div><label>Endpoint URL</label><input id="cs_url" placeholder="https://www.strava.com/api/v3/uploads"></div>
+      <div><label>Bearer Token</label><input id="cs_tok" type="password" placeholder="Token OAuth / Bearer"></div>
+      <div><label>API Key (Intervals.icu)</label><input id="cs_key" type="password" placeholder="Optionnel"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sec" onclick="saveCloudCfg()">Sauvegarder Cloud Sync</button>
+      <button class="btn" onclick="uploadLatestCloud()">Uploader dernier .FIT / .GPX</button>
+    </div>
+    <div id="csMsg" style="margin-top:6px;font-size:.84rem;color:#00e5ff"></div>
+  </div>
   <div class="card"><h2>Traces à suivre (/gpx) — Cliquez sur « Suivre » pour charger</h2><div id="gpxList">...</div></div>
+  <div class="card"><h2>Sorties .FIT (/rides)</h2><div id="rideList">...</div></div>
   <div class="card"><h2>Sorties enregistrées (/tracks)</h2><div id="trkList">...</div></div>
 </div>
 
@@ -165,7 +203,8 @@ const METRICS = [
   'Batterie VAE (%)','Mode VAE','Autonomie VAE (km)','Cadence (rpm)','Puissance (W)',
   'Altitude (m)','Pente (%)','D+ Session (m)','D- Session (m)','Reste D+ GPX (m)',
   'Distance (km)','Chrono','Heure RTC','Température (°C)','Batterie GPS (%)',
-  'Sauts (nb)','Meilleur Saut (m)','Grit Trail (G)','Delta Ghost PR (s)'
+  'Sauts (nb)','Meilleur Saut (m)','Grit Trail (G)','Delta Ghost PR (s)',
+  'Temps Tour (Lap)','Distance Tour (km)','Braquet (Di2/AXS)','Reste Côte (ClimbPro)'
 ];
 
 function renderScreens(){
@@ -212,6 +251,7 @@ function renderBikes(){
       <div class="grid">
         <div><label>Nom du vélo</label><input value="${b.name}" onchange="garage.bikes[${i}].name=this.value"></div>
         <div><label>Type</label><select onchange="garage.bikes[${i}].is_ebike=this.value==='1'"><option value="0" ${!b.is_ebike?'selected':''}>Musculaire</option><option value="1" ${b.is_ebike?'selected':''}>VTTAE (e-Bike)</option></select></div>
+        <div><label>Circonf. Roue (mm)</label><input type="number" min="1000" max="3000" value="${b.wheelCircumferenceMm||b.wheel_circ_mm||2288}" onchange="const v=+this.value;garage.bikes[${i}].wheelCircumferenceMm=v;garage.bikes[${i}].wheel_circ_mm=v"></div>
         <div><label>Fourche (PSI)</label><input type="number" value="${b.fork_psi}" onchange="garage.bikes[${i}].fork_psi=+this.value"></div>
         <div><label>Amorto (PSI)</label><input type="number" value="${b.shock_psi}" onchange="garage.bikes[${i}].shock_psi=+this.value"></div>
         <div><label>Pneu AV (bar)</label><input type="number" step="0.05" value="${b.tire_front_bar}" onchange="garage.bikes[${i}].tire_front_bar=+this.value"></div>
@@ -223,7 +263,7 @@ function renderBikes(){
 
 function addBike(){
   if(garage.bikes.length>=6){alert('Maximum 6 vélos');return;}
-  garage.bikes.push({name:'Nouveau VTT',is_ebike:false,wheel_circ_mm:2300,battery_wh:0,ebike_proto:'auto',fork_psi:95,shock_psi:185,tire_front_bar:1.5,tire_rear_bar:1.7,odo_km:0,chain_km:0,fork_hours:0});
+  garage.bikes.push({name:'Nouveau VTT',is_ebike:false,wheel_circ_mm:2288,wheelCircumferenceMm:2288,battery_wh:0,ebike_proto:'auto',fork_psi:95,shock_psi:185,tire_front_bar:1.5,tire_rear_bar:1.7,odo_km:0,chain_km:0,fork_hours:0});
   renderBikes();
 }
 
@@ -239,6 +279,13 @@ async function saveConfig(){
   cfg.crash_detect_enabled = document.getElementById('c_cdet').value === '1';
   cfg.auto_pause_enabled = document.getElementById('c_ap').value === '1';
   cfg.jump_detect_enabled = document.getElementById('c_jmp').value === '1';
+  cfg.activityProfile = +document.getElementById('c_prof').value;
+  cfg.autoLapM = +document.getElementById('c_alap').value;
+  cfg.drinkIntervalMin = +document.getElementById('c_drink').value;
+  cfg.eatIntervalMin = +document.getElementById('c_eat').value;
+  cfg.trackUpMode = document.getElementById('c_trkup').value === '1';
+  cfg.fitExportEnabled = document.getElementById('c_fit').value === '1';
+  cfg.altimeterCalibOffsetM = +document.getElementById('c_altcal').value;
   cfg.ice_name = document.getElementById('c_iname').value;
   cfg.ice_phone = document.getElementById('c_iphone').value;
   cfg.ice_blood = document.getElementById('c_iblood').value;
@@ -259,6 +306,13 @@ async function refresh(){
   document.getElementById('c_cdet').value = cfg.crash_detect_enabled?'1':'0';
   document.getElementById('c_ap').value = cfg.auto_pause_enabled?'1':'0';
   document.getElementById('c_jmp').value = cfg.jump_detect_enabled?'1':'0';
+  document.getElementById('c_prof').value = cfg.activityProfile??0;
+  document.getElementById('c_alap').value = cfg.autoLapM??0;
+  document.getElementById('c_drink').value = cfg.drinkIntervalMin??20;
+  document.getElementById('c_eat').value = cfg.eatIntervalMin??45;
+  document.getElementById('c_trkup').value = cfg.trackUpMode?'1':'0';
+  document.getElementById('c_fit').value = (cfg.fitExportEnabled!==false)?'1':'0';
+  document.getElementById('c_altcal').value = cfg.altimeterCalibOffsetM??0;
   document.getElementById('c_iname').value = cfg.ice_name||'';
   document.getElementById('c_iphone').value = cfg.ice_phone||'';
   document.getElementById('c_iblood').value = cfg.ice_blood||'';
@@ -271,8 +325,56 @@ async function refresh(){
   };
   renderF(document.getElementById('mapList'), '/maps', f.maps || [], false);
   renderF(document.getElementById('gpxList'), '/gpx', f.gpx || [], true);
+  renderF(document.getElementById('rideList'), '/rides', f.rides || [], false);
   renderF(document.getElementById('trkList'), '/tracks', f.tracks || [], false);
+  loadCloudCfg();
   loadDiag();
+}
+function onCloudProvChange(){
+  const p = +document.getElementById('cs_prov').value;
+  const u = document.getElementById('cs_url');
+  if(p===0) u.value='https://www.strava.com/api/v3/uploads';
+  else if(p===1) u.value='https://intervals.icu/api/v1/athlete/0/activities';
+}
+async function loadCloudCfg(){
+  try{
+    const c = await (await fetch('/api/cloud-sync')).json();
+    document.getElementById('cs_ssid').value = c.wifi_ssid||'';
+    document.getElementById('cs_pass').value = c.wifi_pass||'';
+    document.getElementById('cs_prov').value = c.provider??0;
+    document.getElementById('cs_url').value = c.endpoint_url||'https://www.strava.com/api/v3/uploads';
+    document.getElementById('cs_tok').value = c.bearer_token||'';
+    document.getElementById('cs_key').value = c.api_key||'';
+  }catch(e){}
+}
+async function saveCloudCfg(){
+  const body = {
+    wifi_ssid: document.getElementById('cs_ssid').value,
+    wifi_pass: document.getElementById('cs_pass').value,
+    provider: +document.getElementById('cs_prov').value,
+    endpoint_url: document.getElementById('cs_url').value,
+    bearer_token: document.getElementById('cs_tok').value,
+    api_key: document.getElementById('cs_key').value,
+    insecure_tls: true
+  };
+  const r = await fetch('/api/cloud-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  document.getElementById('csMsg').textContent = r.ok ? 'Configuration Cloud Sync sauvegardée !' : 'Erreur sauvegarde Cloud Sync';
+}
+async function uploadLatestCloud(){
+  document.getElementById('csMsg').textContent = 'Connexion Wi-Fi et envoi en cours...';
+  const r = await fetch('/api/cloud-upload',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const j = await r.json();
+  document.getElementById('csMsg').textContent = (j.ok?'OK: ':'Erreur: ') + (j.message||'');
+}
+async function importGpxUrl(){
+  const url = document.getElementById('gpxUrl').value.trim();
+  const filename = document.getElementById('gpxUrlName').value.trim();
+  if(!url){alert('Entrez une URL GPX');return;}
+  document.getElementById('gpxUrlMsg').textContent = 'Téléchargement GPX en cours...';
+  const r = await fetch('/api/gpx_url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,filename})});
+  const j = await r.json();
+  document.getElementById('gpxUrlMsg').textContent = (j.ok?'OK: ':'Erreur: ') + (j.message||j.saved_path||'');
+  if(j.ok) refresh();
 }
 async function uploadGpxList(files){
   const msg = document.getElementById('gpxMsg');
@@ -427,7 +529,7 @@ void WifiSyncServer::registerRoutes() {
     });
 
     s_server.on("/api/config", HTTP_GET, []() {
-        char buf[1280];
+        char buf[1536];
         g_config.toJson(buf, sizeof(buf));
         s_server.send(200, "application/json", buf);
     });
@@ -549,6 +651,12 @@ void WifiSyncServer::registerRoutes() {
             o["name"] = f.name;
             o["size"] = f.size;
         }
+        JsonArray rideArr = doc["rides"].to<JsonArray>();
+        for (const auto& f : g_sd.listDir("/rides", ".fit")) {
+            JsonObject o = rideArr.add<JsonObject>();
+            o["name"] = f.name;
+            o["size"] = f.size;
+        }
         JsonArray mapArr = doc["maps"].to<JsonArray>();
         for (const auto& f : g_sd.listDir("/maps", ".emap")) {
             JsonObject o = mapArr.add<JsonObject>();
@@ -566,7 +674,7 @@ void WifiSyncServer::registerRoutes() {
             return;
         }
         const String path = s_server.arg("path");
-        if (!path.startsWith("/gpx/") && !path.startsWith("/tracks/")) {
+        if (!path.startsWith("/gpx/") && !path.startsWith("/tracks/") && !path.startsWith("/rides/")) {
             s_server.send(403, "text/plain", "Forbidden path");
             return;
         }
@@ -575,7 +683,8 @@ void WifiSyncServer::registerRoutes() {
             s_server.send(404, "text/plain", "Not found");
             return;
         }
-        s_server.streamFile(f, "application/gpx+xml");
+        const char* mime = path.endsWith(".fit") ? "application/octet-stream" : "application/gpx+xml";
+        s_server.streamFile(f, mime);
         f.close();
     });
 
@@ -604,7 +713,8 @@ void WifiSyncServer::registerRoutes() {
             return;
         }
         const String path = s_server.arg("path");
-        if (!path.startsWith("/gpx/") && !path.startsWith("/tracks/") && !path.startsWith("/maps/")) {
+        if (!path.startsWith("/gpx/") && !path.startsWith("/tracks/") &&
+            !path.startsWith("/maps/") && !path.startsWith("/rides/")) {
             s_server.send(403, "text/plain", "Forbidden path");
             return;
         }
@@ -656,6 +766,131 @@ void WifiSyncServer::registerRoutes() {
             }
         }
     );
+
+    // Cloud Sync configuration (Strava / Intervals.icu / Custom Webhook)
+    s_server.on("/api/cloud-sync", HTTP_GET, []() {
+        g_cloud_sync.loadConfig();
+        const auto& c = g_cloud_sync.config();
+        JsonDocument doc;
+        doc["wifi_ssid"] = c.wifiSsid;
+        doc["wifi_pass"] = c.wifiPass;
+        doc["provider"] = static_cast<int>(c.provider);
+        doc["endpoint_url"] = c.endpointUrl;
+        doc["bearer_token"] = c.bearerToken;
+        doc["api_key"] = c.apiKey;
+        doc["insecure_tls"] = c.insecureTls;
+        String out;
+        serializeJson(doc, out);
+        s_server.send(200, "application/json", out);
+    });
+
+    s_server.on("/api/cloud-sync", HTTP_POST, []() {
+        if (!s_server.hasArg("plain")) {
+            s_server.send(400, "application/json", "{\"ok\":false}");
+            return;
+        }
+        JsonDocument doc;
+        if (deserializeJson(doc, s_server.arg("plain"))) {
+            s_server.send(400, "application/json", "{\"ok\":false}");
+            return;
+        }
+        CloudSyncConfig cfg = g_cloud_sync.config();
+        strlcpy(cfg.wifiSsid, doc["wifi_ssid"] | cfg.wifiSsid, sizeof(cfg.wifiSsid));
+        strlcpy(cfg.wifiPass, doc["wifi_pass"] | cfg.wifiPass, sizeof(cfg.wifiPass));
+        cfg.provider = static_cast<CloudProvider>(doc["provider"] | static_cast<int>(cfg.provider));
+        strlcpy(cfg.endpointUrl, doc["endpoint_url"] | cfg.endpointUrl, sizeof(cfg.endpointUrl));
+        strlcpy(cfg.bearerToken, doc["bearer_token"] | cfg.bearerToken, sizeof(cfg.bearerToken));
+        strlcpy(cfg.apiKey, doc["api_key"] | cfg.apiKey, sizeof(cfg.apiKey));
+        cfg.insecureTls = doc["insecure_tls"] | cfg.insecureTls;
+        g_cloud_sync.setConfig(cfg);
+        const bool ok = g_cloud_sync.saveConfig();
+        s_server.send(ok ? 200 : 500, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+    });
+
+    // Helper: ensure STA link alongside SoftAP so browser receives HTTP response
+    auto ensureApStaLink = []() -> bool {
+        if (WiFi.status() == WL_CONNECTED) return true;
+        g_cloud_sync.loadConfig();
+        const auto& c = g_cloud_sync.config();
+        if (c.wifiSsid[0] == '\0') return false;
+        WiFi.mode(WIFI_AP_STA);
+        WiFi.begin(c.wifiSsid, c.wifiPass);
+        const uint32_t t0 = millis();
+        while (WiFi.status() != WL_CONNECTED && (millis() - t0) < 12000) {
+            delay(100);
+        }
+        return WiFi.status() == WL_CONNECTED;
+    };
+
+    // Import GPX from direct URL (Komoot / VisuGPX / direct .gpx link) into /gpx/
+    s_server.on("/api/gpx_url", HTTP_POST, [ensureApStaLink]() {
+        if (!s_server.hasArg("plain")) {
+            s_server.send(400, "application/json", "{\"ok\":false,\"message\":\"Corps vide\"}");
+            return;
+        }
+        JsonDocument req;
+        if (deserializeJson(req, s_server.arg("plain"))) {
+            s_server.send(400, "application/json", "{\"ok\":false,\"message\":\"JSON invalide\"}");
+            return;
+        }
+        const char* url = req["url"] | "";
+        const char* fname = req["filename"] | "";
+        if (!url[0]) {
+            s_server.send(400, "application/json", "{\"ok\":false,\"message\":\"URL manquante\"}");
+            return;
+        }
+        ensureApStaLink();
+        const CloudSyncResult res = g_cloud_sync.downloadGpxToSd(url, fname[0] ? fname : nullptr);
+        JsonDocument out;
+        out["ok"] = res.ok;
+        out["http_status"] = res.httpStatus;
+        out["bytes"] = res.bytesTransferred;
+        out["saved_path"] = res.savedPath;
+        out["message"] = res.message;
+        String resp;
+        serializeJson(out, resp);
+        s_server.send(res.ok ? 200 : 500, "application/json", resp);
+    });
+
+    // Upload a .fit or .gpx ride file (or latest ride on SD) to Strava / Intervals.icu / Webhook
+    s_server.on("/api/cloud-upload", HTTP_POST, [ensureApStaLink]() {
+        String targetPath;
+        String actName;
+        if (s_server.hasArg("plain")) {
+            JsonDocument req;
+            if (!deserializeJson(req, s_server.arg("plain"))) {
+                targetPath = req["path"] | "";
+                actName = req["name"] | "";
+            }
+        }
+        if (targetPath.isEmpty()) {
+            const auto rides = g_sd.listDir("/rides", ".fit");
+            if (!rides.empty()) {
+                targetPath = "/rides/" + rides.back().name;
+            } else {
+                const auto trks = g_sd.listDir("/tracks", ".gpx");
+                if (!trks.empty()) {
+                    targetPath = "/tracks/" + trks.back().name;
+                }
+            }
+        }
+        if (targetPath.isEmpty()) {
+            s_server.send(404, "application/json", "{\"ok\":false,\"message\":\"Aucune sortie .fit/.gpx sur SD\"}");
+            return;
+        }
+        ensureApStaLink();
+        const CloudSyncResult res = g_cloud_sync.uploadRideFile(
+            targetPath.c_str(), actName.isEmpty() ? nullptr : actName.c_str());
+        JsonDocument out;
+        out["ok"] = res.ok;
+        out["http_status"] = res.httpStatus;
+        out["bytes"] = res.bytesTransferred;
+        out["path"] = targetPath;
+        out["message"] = res.message;
+        String resp;
+        serializeJson(out, resp);
+        s_server.send(res.ok ? 200 : 500, "application/json", resp);
+    });
 }
 
 } // namespace esperdu

@@ -9,6 +9,7 @@
 #include "../core/demo_simulator.h"
 #include "../safety/crash_alert.h"
 #include "../safety/jump_detector.h"
+#include "../safety/bike_alarm.h"
 
 namespace esperdu {
 
@@ -139,6 +140,7 @@ void ImuRtcDriver::update() {
             const float speed_kmh = g_telemetry.getSnapshot().speed_kmh;
             g_crash_alert.feedAccelSample(mag_g, speed_kmh);
             g_jump_detector.feedAccelSample(mag_g, speed_kmh);
+            g_bike_alarm.feedAccel(ax, ay, az);
         }
     }
 

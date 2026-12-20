@@ -11,6 +11,11 @@
 #include "../core/config_manager.h"
 #include "../core/bike_garage.h"
 #include "../core/buzzer.h"
+#include "../core/lap_manager.h"
+#include "../core/ride_alerts.h"
+#include "../drivers/baro_driver.h"
+#include "../navigation/back_to_start.h"
+#include "../safety/bike_alarm.h"
 #include "../safety/crash_alert.h"
 
 namespace esperdu::ui {
@@ -92,6 +97,111 @@ static void onSleepClick(lv_event_t*) {
     g_power.enterDeepSleep();
 }
 
+static void onActivityProfileCycle(lv_event_t*) {
+    auto& c = g_config.get();
+    c.activityProfile = static_cast<uint8_t>((c.activityProfile + 1U) % RideAlertsManager::profileCount());
+    const auto pid = static_cast<ActivityProfileId>(c.activityProfile);
+    g_ride_alerts.setProfile(pid);
+    g_telemetry.update([&c](TelemetrySnapshot& t) {
+        t.activity_profile = c.activityProfile;
+    });
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onLapTriggerClick(lv_event_t*) {
+    g_lap_manager.triggerLap();
+}
+
+static void onBikeAlarmClick(lv_event_t*) {
+    if (!g_bike_alarm.isActive()) {
+        g_bike_alarm.arm();
+    } else {
+        g_buzzer.play(SoundPattern::CLICK);
+    }
+}
+
+static void onReturnModeCycle(lv_event_t*) {
+    auto next = static_cast<uint8_t>(g_back_to_start.mode());
+    next = static_cast<uint8_t>((next + 1U) % 3U);
+    g_back_to_start.setMode(static_cast<ReturnMode>(next));
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onAutoLapCycle(lv_event_t*) {
+    auto& c = g_config.get();
+    if (c.autoLapM == 0) c.autoLapM = 1000;
+    else if (c.autoLapM < 5000) c.autoLapM = 5000;
+    else if (c.autoLapM < 10000) c.autoLapM = 10000;
+    else c.autoLapM = 0;
+    g_lap_manager.setAutoLapDistanceM(static_cast<float>(c.autoLapM));
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onHydrationCycle(lv_event_t*) {
+    auto& c = g_config.get();
+    if (c.drinkIntervalMin == 0) {
+        c.drinkIntervalMin = 20;
+        c.eatIntervalMin = 45;
+    } else if (c.drinkIntervalMin <= 20) {
+        c.drinkIntervalMin = 30;
+        c.eatIntervalMin = 60;
+    } else {
+        c.drinkIntervalMin = 0;
+        c.eatIntervalMin = 0;
+    }
+    g_ride_alerts.setDrinkIntervalMin(c.drinkIntervalMin);
+    g_ride_alerts.setEatIntervalMin(c.eatIntervalMin);
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onFitExportToggle(lv_event_t*) {
+    auto& c = g_config.get();
+    c.fitExportEnabled = !c.fitExportEnabled;
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onAltMinus10(lv_event_t*) {
+    const auto snap = g_telemetry.getSnapshot();
+    g_baro.calibrateToAltitude(snap.altitude_m - 10.0f);
+    g_config.get().altimeterCalibOffsetM = g_baro.calibrationOffset();
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onAltPlus10(lv_event_t*) {
+    const auto snap = g_telemetry.getSnapshot();
+    g_baro.calibrateToAltitude(snap.altitude_m + 10.0f);
+    g_config.get().altimeterCalibOffsetM = g_baro.calibrationOffset();
+    g_config.save();
+    g_buzzer.play(SoundPattern::CLICK);
+}
+
+static void onAltSyncGps(lv_event_t*) {
+    const auto snap = g_telemetry.getSnapshot();
+    if (snap.gnss_fix) {
+        g_baro.calibrateToAltitude(snap.gnss_alt_m);
+        g_config.get().altimeterCalibOffsetM = g_baro.calibrationOffset();
+        g_config.save();
+        g_buzzer.play(SoundPattern::GPS_FIX);
+    } else {
+        g_buzzer.play(SoundPattern::CLICK);
+    }
+}
+
+void ScreenSettings::onRideEndClick(lv_event_t* e) {
+    auto* self = static_cast<ScreenSettings*>(lv_event_get_user_data(e));
+    g_buzzer.play(SoundPattern::CLICK);
+    if (self && self->on_request_ride_end_) {
+        self->on_request_ride_end_();
+    } else {
+        g_recorder.stopAndClose();
+    }
+}
+
 lv_obj_t* ScreenSettings::create() {
     scr_ = lv_obj_create(nullptr);
     lv_obj_set_style_bg_color(scr_, col(kColBlack), 0);
@@ -155,7 +265,38 @@ lv_obj_t* ScreenSettings::create() {
         lv_obj_align(status_out, LV_ALIGN_RIGHT_MID, -6, 0);
     };
 
-    // 2. Active GPX Track 1-Tap Switcher + Wi-Fi Portal + QR Code panel
+    // 1b. Quick Ride Actions Row (+ Tour | Fin & Bilan | Antivol)
+    lv_obj_t* quick_row = lv_obj_create(list);
+    lv_obj_set_size(quick_row, DISPLAY_WIDTH - 24, 62);
+    lv_obj_set_style_bg_opa(quick_row, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(quick_row, 0, 0);
+    lv_obj_set_style_pad_all(quick_row, 0, 0);
+    lv_obj_set_flex_flow(quick_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(quick_row, 8, 0);
+    lv_obj_clear_flag(quick_row, LV_OBJ_FLAG_SCROLLABLE);
+
+    const int qbtn_w = (DISPLAY_WIDTH - 24 - 16) / 3;
+    auto makeQuickBtn = [&](const char* txt, uint32_t border_hex, lv_event_cb_t cb, void* user_data, lv_obj_t** lbl_out) {
+        lv_obj_t* b = lv_btn_create(quick_row);
+        styleDarkCard(b, 12);
+        lv_obj_set_size(b, qbtn_w, 58);
+        lv_obj_set_style_border_color(b, col(border_hex), 0);
+        lv_obj_set_style_border_width(b, 2, 0);
+        lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, user_data);
+        lv_obj_t* l = lv_label_create(b);
+        lv_label_set_text(l, txt);
+        lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(l, col(border_hex), 0);
+        lv_obj_center(l);
+        if (lbl_out) *lbl_out = l;
+    };
+    makeQuickBtn("+ TOUR (LAP)", kColBlue,       onLapTriggerClick, nullptr, nullptr);
+    makeQuickBtn("FIN / BILAN",  kColNeonGreen,  onRideEndClick,    this,    nullptr);
+    makeQuickBtn("ANTIVOL CAFE", kColOrange,     onBikeAlarmClick,  nullptr, &lbl_alarm_btn_);
+
+    // 2. Activity Profile, Return-to-Start & Active GPX
+    makeRowBtn("Profil d'Activite", lbl_activity_prof_, onActivityProfileCycle);
+    makeRowBtn("Retour au Depart", lbl_return_mode_, onReturnModeCycle);
     makeRowBtn("Trace GPX Active", lbl_gpx_active_, onGpxCycle);
     makeRowBtn("Portail Wi-Fi (Garage/GPX)", lbl_wifi_, onWifiToggle);
 
@@ -179,7 +320,49 @@ lv_obj_t* ScreenSettings::create() {
     lv_obj_set_style_text_color(qr_txt, col(kColTextMain), 0);
     lv_obj_align(qr_txt, LV_ALIGN_LEFT_MID, 108, 0);
 
-    // 3. Local MTB Settings
+    // 3. Local MTB & Training Settings
+    makeRowBtn("Auto-Lap (Distance)", lbl_autolap_, onAutoLapCycle);
+    makeRowBtn("Rappel Boire / Manger", lbl_hydration_, onHydrationCycle);
+    makeRowBtn("Export Natif .FIT", lbl_fit_export_, onFitExportToggle);
+
+    // 3b. Altimeter Manual Calibration Card (-10m / +10m / GPS)
+    lv_obj_t* alt_card = lv_obj_create(list);
+    styleDarkCard(alt_card, 14);
+    lv_obj_set_size(alt_card, DISPLAY_WIDTH - 24, 96);
+
+    lbl_alt_calib_ = lv_label_create(alt_card);
+    lv_label_set_text(lbl_alt_calib_, "Recalage Altimetre : 0 m (offset +0 m)");
+    lv_obj_set_style_text_font(lbl_alt_calib_, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(lbl_alt_calib_, col(kColTextMuted), 0);
+    lv_obj_align(lbl_alt_calib_, LV_ALIGN_TOP_LEFT, 4, 0);
+
+    lv_obj_t* alt_row = lv_obj_create(alt_card);
+    lv_obj_set_size(alt_row, DISPLAY_WIDTH - 48, 46);
+    lv_obj_align(alt_row, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_opa(alt_row, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(alt_row, 0, 0);
+    lv_obj_set_style_pad_all(alt_row, 0, 0);
+    lv_obj_set_flex_flow(alt_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(alt_row, 8, 0);
+    lv_obj_clear_flag(alt_row, LV_OBJ_FLAG_SCROLLABLE);
+
+    const int abtn_w = (DISPLAY_WIDTH - 48 - 16) / 3;
+    auto makeAltBtn = [&](const char* txt, uint32_t border_hex, lv_event_cb_t cb) {
+        lv_obj_t* b = lv_btn_create(alt_row);
+        styleDarkCard(b, 10);
+        lv_obj_set_size(b, abtn_w, 42);
+        lv_obj_set_style_border_color(b, col(border_hex), 0);
+        lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, nullptr);
+        lv_obj_t* l = lv_label_create(b);
+        lv_label_set_text(l, txt);
+        lv_obj_set_style_text_font(l, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_color(l, col(border_hex), 0);
+        lv_obj_center(l);
+    };
+    makeAltBtn("-10 m", kColTextMain, onAltMinus10);
+    makeAltBtn("+10 m", kColTextMain, onAltPlus10);
+    makeAltBtn("GPS",   kColCyan,     onAltSyncGps);
+
     makeRowBtn("Alerte Chute + ICE", lbl_crash_, onCrashCycle);
     makeRowBtn("Auto-Pause (<1.5 km/h)", lbl_autopause_, onAutoPauseToggle);
     makeRowBtn("Buzzer Piezo", lbl_buzzer_, onBuzzerToggle);
@@ -286,6 +469,67 @@ void ScreenSettings::update(const TelemetrySnapshot& snap) {
     }
 
     const auto& cfg = g_config.get();
+
+    // Activity Profile
+    if (lbl_activity_prof_) {
+        const auto& prof = RideAlertsManager::getProfile(static_cast<ActivityProfileId>(cfg.activityProfile));
+        lv_label_set_text(lbl_activity_prof_, prof.label);
+        lv_obj_set_style_text_color(lbl_activity_prof_, col(kColNeonGreen), 0);
+    }
+
+    // Back-to-Start Mode
+    if (lbl_return_mode_) {
+        const ReturnMode rm = g_back_to_start.mode();
+        const char* rm_str = (rm == ReturnMode::TRACBACK) ? "TracBack" :
+                             (rm == ReturnMode::DIRECT_TO_START) ? "Vol d'oiseau" : "OFF";
+        lv_label_set_text(lbl_return_mode_, rm_str);
+        lv_obj_set_style_text_color(lbl_return_mode_,
+            (rm == ReturnMode::OFF) ? col(kColTextMuted) : col(kColYellow), 0);
+    }
+
+    // Auto-Lap
+    if (lbl_autolap_) {
+        if (cfg.autoLapM == 0) {
+            lv_label_set_text(lbl_autolap_, "OFF");
+            lv_obj_set_style_text_color(lbl_autolap_, col(kColTextMuted), 0);
+        } else {
+            lv_label_set_text_fmt(lbl_autolap_, "%u km", static_cast<unsigned>(cfg.autoLapM / 1000U));
+            lv_obj_set_style_text_color(lbl_autolap_, col(kColBlue), 0);
+        }
+    }
+
+    // Drink / Eat Reminders
+    if (lbl_hydration_) {
+        if (cfg.drinkIntervalMin == 0) {
+            lv_label_set_text(lbl_hydration_, "OFF");
+            lv_obj_set_style_text_color(lbl_hydration_, col(kColTextMuted), 0);
+        } else {
+            lv_label_set_text_fmt(lbl_hydration_, "%um / %um",
+                                  static_cast<unsigned>(cfg.drinkIntervalMin),
+                                  static_cast<unsigned>(cfg.eatIntervalMin));
+            lv_obj_set_style_text_color(lbl_hydration_, col(kColCyan), 0);
+        }
+    }
+
+    // FIT Export
+    if (lbl_fit_export_) {
+        lv_label_set_text(lbl_fit_export_, cfg.fitExportEnabled ? "ON" : "OFF");
+        lv_obj_set_style_text_color(lbl_fit_export_,
+            cfg.fitExportEnabled ? col(kColNeonGreen) : col(kColTextMuted), 0);
+    }
+
+    // Altimeter Calibration
+    if (lbl_alt_calib_) {
+        lv_label_set_text_fmt(lbl_alt_calib_, "Altimetre : %.0f m (offset %+.0f m)",
+                              static_cast<double>(snap.altitude_m),
+                              static_cast<double>(g_baro.calibrationOffset()));
+    }
+
+    // Bike Alarm button label
+    if (lbl_alarm_btn_) {
+        lv_label_set_text(lbl_alarm_btn_, g_bike_alarm.isActive() ? "ANTIVOL ACTIF" : "ANTIVOL CAFE");
+    }
+
     if (!cfg.crash_detect_enabled) {
         lv_label_set_text(lbl_crash_, "OFF");
         lv_obj_set_style_text_color(lbl_crash_, col(kColTextMuted), 0);
