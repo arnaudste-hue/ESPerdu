@@ -1,0 +1,37 @@
+name: ESPerdu Desktop App (Windows & macOS)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-desktop.yml"
+  workflow_dispatch:
+
+jobs:
+  build-desktop:
+    name: Build ESPerdu Manager (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r desktop/requirements.txt
+      - run: python desktop/build_app.py
+      - name: Upload Windows .exe
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESPerduManager-Windows
+          path: desktop/dist/ESPerduManager.exe
+      - name: Upload macOS .app
+        if: matrix.os == 'macos-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESPerduManager-macOS
+          path: desktop/dist/ESPerduManager.app

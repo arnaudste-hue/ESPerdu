@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ESPerdu OS Sample"
+     xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Singletrack Bois du Cerf (Demo)</name>
+    <trkseg>
+      <trkpt lat="48.079300" lon="6.845300"><ele>165.0</ele></trkpt>
+      <trkpt lat="48.080100" lon="6.846400"><ele>182.5</ele></trkpt>
+      <trkpt lat="48.081200" lon="6.847900"><ele>208.0</ele></trkpt>
+      <trkpt lat="48.082500" lon="6.849200"><ele>241.0</ele></trkpt>
+      <trkpt lat="48.083800" lon="6.848500"><ele>278.5</ele></trkpt>
+      <trkpt lat="48.085100" lon="6.847100"><ele>315.0</ele></trkpt>
+      <trkpt lat="48.086200" lon="6.845400"><ele>352.0</ele></trkpt>
+      <trkpt lat="48.085900" lon="6.843200"><ele>389.0</ele></trkpt>
+      <trkpt lat="48.084600" lon="6.841500"><ele>418.0</ele></trkpt>
+      <trkpt lat="48.083100" lon="6.840800"><ele>374.0</ele></trkpt>
+      <trkpt lat="48.081600" lon="6.841900"><ele>305.0</ele></trkpt>
+      <trkpt lat="48.080200" lon="6.843600"><ele>228.0</ele></trkpt>
+      <trkpt lat="48.079300" lon="6.845300"><ele>165.0</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

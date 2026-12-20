@@ -1,0 +1,41 @@
+# PlatformIO & local toolchains
+.pio/
+.pio_venv/
+.pio_core/
+firmware/.pio/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+sd_card/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
+*.blend1
+
+# Build releases (upload to GitHub Releases)
+release/
+
+# Deployment staging, website mirror & heavy renders/photos
+deploy_esperdu/
+docs/DEPLOY.md
+web/
+renders_fdm/*.png
+Casing.jpeg
+UI2.jpeg
+UI3.jpeg
+UI4.jpeg
+
+# Secrets / local env
+.env
+.env.*
+*.local
+*.pem
+*.key
